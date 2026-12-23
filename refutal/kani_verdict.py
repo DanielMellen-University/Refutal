@@ -25,10 +25,11 @@ def _is_unwind(prop: KaniProperty) -> bool:
     return prop.kind in ("unwind", "recursion") or is_unwind_property(prop.identifier)
 
 
-def _has_substantive_success(transcript: str) -> bool:
+def _has_substantive_success(transcript: str, expected_success: int) -> bool:
     # Export v0.1.0 counts successes without identities. The official regular
     # display supplies identity only to exclude unwind-only/vacuous evidence.
     lines = _COLOR.sub("", transcript).splitlines()
+    seen = []
     for first, status in zip(lines, lines[1:]):
         check = _CHECK.fullmatch(first)
         if not check or not _STATUS_SUCCESS.fullmatch(status):
@@ -37,9 +38,11 @@ def _has_substantive_success(transcript: str) -> bool:
             identifier = property_id(check.group(1))
         except InputError:
             continue
-        if not is_unwind_property(identifier) and "cover" not in identifier.rsplit(".", 2)[-2:-1]:
-            return True
-    return False
+        seen.append(identifier)
+    return (
+        len(seen) == expected_success == len(set(seen))
+        and any(not is_unwind_property(name) and "cover" not in name.rsplit(".", 2)[-2:-1] for name in seen)
+    )
 
 
 def classify_kani(export: KaniEnvelope, exit_code: int, stdout: str, unwind: int) -> KaniVerdict:
@@ -55,7 +58,7 @@ def classify_kani(export: KaniEnvelope, exit_code: int, stdout: str, unwind: int
     if verdict == "SUCCESS":
         if properties.failures or export.harness.get("failure_kind") != "NONE":
             raise InputError("Kani successful verdict contradicts its property results")
-        if properties.incomplete or properties.success == 0 or not _has_substantive_success(stdout):
+        if properties.incomplete or properties.success == 0 or not _has_substantive_success(stdout, properties.success):
             return KaniVerdict("skip", f"Kani did not establish reachable, complete checks at unwind {unwind}")
         count = properties.success
         return KaniVerdict("pass", f"Kani verified {count} {'check' if count == 1 else 'checks'} at unwind {unwind}")

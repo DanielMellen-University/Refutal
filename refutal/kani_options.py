@@ -43,5 +43,5 @@ class KaniOptions:
         return (
             "kani", "--harness", harness_name(name), "--exact", "--unwind", str(self.unwind),
             "-Z", "export-json", "--export-json", EXPORT_NAME, "-Z", "concrete-playback",
-            "--concrete-playback=print",
+            "--concrete-playback=print", "--output-format=regular",
         )

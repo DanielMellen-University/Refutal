@@ -11,7 +11,8 @@ class KaniOptionsTests(unittest.TestCase):
         self.assertIn("kani-result.json", argv)
         self.assertIn("--concrete-playback=print", argv)
         self.assertEqual(argv.count("--harness"), 1)
-        self.assertNotIn("--output-format", argv)
+        self.assertIn("--output-format=regular", argv)
+        self.assertNotIn("--output-format=old", argv)
 
     def test_rejects_unsupported_names_and_unbounded_options(self):
         for value in ("--tests", "nested::test", "r#type", "bad test", "fn", "_", "a" * 81, None):

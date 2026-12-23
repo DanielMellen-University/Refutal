@@ -19,6 +19,8 @@ class KaniVerdictTests(unittest.TestCase):
         self.assertEqual(classify(property_export(), stdout=SUCCESS.replace(".assertion.", ".unwind.")).status, "skip")
         self.assertEqual(classify(property_export(unreachable=("check_sample.assertion.2",))).status, "skip")
         self.assertEqual(classify(property_export(), stdout="VERIFICATION SUCCESSFUL").status, "skip")
+        self.assertEqual(classify(property_export(), stdout=SUCCESS + SUCCESS).status, "skip")
+        self.assertEqual(classify(property_export(success=2), stdout=SUCCESS).status, "skip")
         with self.assertRaisesRegex(InputError, "contradicts"):
             classify(property_export(), exit_code=1)
 
