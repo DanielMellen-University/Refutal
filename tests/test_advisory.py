@@ -111,3 +111,27 @@ class AdvisoryExitTests(unittest.TestCase):
             self.assertIn("queue-counterexample", content)
             self.assertIn("1 proved, 1 counterexample", content)
             self.assertNotIn("::warning", err.getvalue())
+
+    def test_malformed_input_and_output_errors_are_not_green_under_advice(self):
+        with tempfile.TemporaryDirectory() as temp:
+            folder = Path(temp)
+            bad = folder / "bad.toml"
+            bad.write_text("not a valid config", encoding="utf-8")
+            summary = folder / "summary.md"
+            summary.write_text("", encoding="utf-8")
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                self.assertEqual(main(["run", "--warn-only", "--config", str(bad), "--github-summary", str(summary)]), 2)
+            self.assertEqual(summary.read_bytes(), b"")
+            self.assertIn("input error", err.getvalue())
+
+            config_path = Path("refutal.toml").resolve()
+            before = config_path.read_bytes()
+            with redirect_stdout(out), redirect_stderr(err):
+                self.assertEqual(main(["run", "--warn-only", "--config", str(config_path), "--github-summary", str(config_path)]), 2)
+            self.assertEqual(config_path.read_bytes(), before)
+            self.assertIn("aliases", err.getvalue())
+
+            with redirect_stdout(out), redirect_stderr(err):
+                self.assertEqual(main(["run", "--warn-only", "--github-summary", str(folder / "missing")]), 2)
+            self.assertFalse((folder / "missing").exists())
