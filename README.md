@@ -1,7 +1,7 @@
 # Refutal
 
 Refutal runs named invariants against recorded states and reports the first
-counterexample in each trace. The built-in adapter needs Python 3.10+ and no
+counterexample in each trace. The built-in adapter needs Python 3.11+ and no
 runtime packages. It checks what the trace contains; a pass is **not** a proof
 about all executions.
 

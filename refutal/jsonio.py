@@ -37,7 +37,7 @@ def _bounded_int(value: str) -> int:
     return int(value)
 
 
-def load_json(path: Path) -> Any:
+def read_document(path: Path) -> bytes:
     try:
         if not path.is_file():
             raise InputError("expected a regular file")
@@ -45,6 +45,14 @@ def load_json(path: Path) -> Any:
             data = source.read(MAX_DOCUMENT_BYTES + 1)
         if len(data) > MAX_DOCUMENT_BYTES:
             raise InputError(f"document exceeds {MAX_DOCUMENT_BYTES} bytes")
+        return data
+    except (OSError, ValueError) as exc:
+        raise InputError(f"{path}: {exc}") from exc
+
+
+def load_json(path: Path) -> Any:
+    data = read_document(path)
+    try:
         return json.loads(
             data.decode("utf-8"),
             object_pairs_hook=_no_duplicate_keys,
