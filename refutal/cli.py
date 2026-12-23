@@ -32,6 +32,7 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--output", type=Path, help="write results to a new JSON file")
     run.add_argument("--witness", type=Path, help="write the first failing case witness to a new file")
     run.add_argument("--strict", action="store_true", help="exit 1 for a counterexample")
+    run.add_argument("--allow-cbmc", action="store_true", help="run the installed checker on reviewed pinned C models")
 
     listing = commands.add_parser("list", help="list configured checks without running them")
     listing.add_argument("--config", type=Path, default=Path("refutal.toml"))
@@ -95,7 +96,9 @@ def _configured_command(args: argparse.Namespace) -> int:
                     print(f"{ascii(row['check'])} : {ascii(row['target'])} ({ascii(row['adapter'])})")
             return 0
 
-        findings, witness = run_config(args.config, checks, selected=args.check, collect_witness=args.witness is not None)
+        findings, witness = run_config(
+            args.config, checks, selected=args.check, collect_witness=args.witness is not None, allow_cbmc=args.allow_cbmc,
+        )
         report = findings_json(findings)
         if args.output is not None:
             _write_new_json(args.output, report)

@@ -7,9 +7,11 @@ import re
 import tomllib
 from typing import Any
 
+from .cbmc_model import CbmcModel, parse_cbmc_model
 from .jsonio import InputError, decode_json, read_document
 from .manifest import Case, parse_manifest, parse_name
 
+_CBMC_REPOS = {"danielmellen-university/relic", "danielmellen-university/wiretap"}
 _REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*")
 
 
@@ -17,6 +19,7 @@ _REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*")
 class ConfiguredCheck:
     target: str
     case: Case
+    cbmc: CbmcModel | None = None
 
 
 def parse_config(raw: Any) -> tuple[ConfiguredCheck, ...]:
@@ -40,20 +43,26 @@ def parse_config(raw: Any) -> tuple[ConfiguredCheck, ...]:
     checks = raw["checks"]
     if not isinstance(checks, list) or not 1 <= len(checks) <= 256:
         raise InputError("checks must be an array of 1 to 256 check tables")
-    normalized_cases, target_repos = [], []
+    normalized_cases, target_repos, models = [], [], []
     for index, check in enumerate(checks):
-        if not isinstance(check, dict) or not set(check) <= {"name", "target", "adapter", "trace", "rules", "skip"}:
+        if not isinstance(check, dict) or not set(check) <= {"name", "target", "adapter", "trace", "rules", "skip", "cbmc"}:
             raise InputError(f"check {index}: unknown field or not a table")
         target = check.get("target")
         if not isinstance(target, str) or target not in repos:
             raise InputError(f"check {index}: target must refer to a configured target name")
-        fields = {key: val for key, val in check.items() if key not in ("target", "rules")}
+        if "cbmc" in check:
+            if check.get("adapter") != "cbmc" or repos[target].lower() not in _CBMC_REPOS:
+                raise InputError(f"check {index}: CBMC models require a Relic or Wiretap C target")
+            models.append(parse_cbmc_model(check["cbmc"]))
+        else:
+            models.append(None)
+        fields = {key: val for key, val in check.items() if key not in ("target", "rules", "cbmc")}
         if "rules" in check:
             fields["checks"] = check["rules"]
         normalized_cases.append(fields)
         target_repos.append(repos[target])
     cases = parse_manifest({"version": raw["version"], "cases": normalized_cases})
-    return tuple(ConfiguredCheck(repo, case) for repo, case in zip(target_repos, cases))
+    return tuple(ConfiguredCheck(repo, case, model) for repo, case, model in zip(target_repos, cases, models))
 
 
 def read_config(path: Path) -> tuple[ConfiguredCheck, ...]:

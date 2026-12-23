@@ -1,0 +1,29 @@
+version = 1
+
+[[targets]]
+name = "wiretap"
+repo = "DanielMellen-University/Wiretap"
+
+[[checks]]
+name = "sample-pass"
+target = "wiretap"
+adapter = "cbmc"
+
+[checks.cbmc]
+source = "pass.c"
+sha256 = "4c003cf19c86687e973e7884da119f2ce0146e7f0533c3522a50cb31b38fdac4"
+unwind = 4
+timeout = 30
+checks = ["bounds", "pointer", "overflow", "assertions"]
+
+[[checks]]
+name = "sample-fail"
+target = "wiretap"
+adapter = "cbmc"
+
+[checks.cbmc]
+source = "fail.c"
+sha256 = "8ec7071c1134c2ba23b1ae0bcef0b041f5c08304762dd40c3893a9d4d50033ce"
+unwind = 4
+timeout = 30
+checks = ["bounds", "pointer", "overflow", "assertions"]

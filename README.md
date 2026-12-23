@@ -136,6 +136,47 @@ refer to the original bytes. Share reports only after reviewing their contents. 
 seconds per command; use `--timeout` to set 1–600 seconds. The existing trace
 commands do not invoke repository adapters and still work without compilers.
 
+## Bounded C model checking with CBMC
+
+This adapter checks a standalone C harness associated with Relic or Wiretap.
+Neither a target label nor the TOML config triggers a checkout or builds or
+executes the C source as a native program. With a reviewed source digest **and**
+an explicit `--allow-cbmc`, Refutal runs a preinstalled
+[CBMC 6.x](https://github.com/diffblue/cbmc/releases) on a disposable copy of
+one C file. A compatible local C preprocessor may also be needed. Refutal
+does not install tools or download any dependencies. Only opt in for trusted
+models and tools; the disposable directory is not an operating-system
+sandbox. Harnesses must not depend on other project files.
+
+```sh
+refutal run --config examples/cbmc/refutal.toml --check sample-pass --allow-cbmc --strict
+refutal run --config examples/cbmc/refutal.toml --check sample-fail --allow-cbmc \
+  --strict --witness cbmc-counterexample.json
+refutal replay cbmc-counterexample.json
+```
+
+The examples use synthetic arithmetic assertions and do not exercise a real
+target checkout. Each `[checks.cbmc]` table names a portable relative
+`source` file and its lowercase SHA-256 (`sha256`). The `unwind` limit is
+1–128 (default 8), and `timeout` is 1–120 seconds per invocation (default 30).
+Select from `bounds`, `pointer`, `overflow` (signed and unsigned), and
+`assertions`; all four are enabled by default. There are no arbitrary extra
+tool flags. Review changes to the model before updating its digest.
+
+A missing CBMC or an unwind limit without a valid model counterexample
+produces a clear skip, not a proof. A model counterexample is still reported
+when a separate branch exceeds its unwind bound; the full verification is
+then marked incomplete. Other invocation or parsing failures are errors. A completed proof applies
+only to the checked properties under the selected model, bound and assumptions;
+it is not a proof about all repository code. Counterexamples preserve inputs,
+ordered trace events and the failing line. Mark model inputs with
+`__CPROVER_input` to include them in the witness input list. Replay validates and reproduces the
+captured evidence without running C or CBMC again. It does not independently
+prove that the original model execution occurred. Review data before sharing
+witness files. Without `--strict`, a reported counterexample remains
+nonblocking; errors are always nonzero. Native fixture tests are skipped if
+CBMC is not installed.
+
 ## Development
 
 ```sh

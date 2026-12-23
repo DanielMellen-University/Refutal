@@ -1,0 +1,2 @@
+# RF-003 example pins cover the exact C bytes on every test host.
+examples/cbmc/*.c text eol=lf

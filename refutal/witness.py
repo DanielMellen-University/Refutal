@@ -3,6 +3,7 @@
 from dataclasses import asdict
 from typing import Any
 
+from .cbmc_witness import replay_cbmc
 from .invariants import Invariant
 from .jsonio import InputError
 from .manifest import parse_checks, parse_name
@@ -23,6 +24,8 @@ def build_witness(result: Result, checks: tuple[Invariant, ...], states: list[St
 
 
 def replay(raw: Any) -> Result:
+    if isinstance(raw, dict) and raw.get("kind") == "cbmc":
+        return replay_cbmc(raw)
     if not isinstance(raw, dict) or set(raw) != {"version", "case", "checks", "states", "violation"}:
         raise InputError("invalid witness object")
     if type(raw["version"]) is not int or raw["version"] != 1:

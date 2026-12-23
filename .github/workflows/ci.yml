@@ -49,6 +49,11 @@ jobs:
           python -m unittest discover -s tests -v
       - run: python -m refutal repo list --json
       - run: python -m refutal repo plan wiretap --workspace tests/repo_fixtures/c --json
+      - name: Smoke-check the configured CBMC opt-in boundary
+        run: |
+          python -m refutal list --config examples/cbmc/refutal.toml --json
+          python -m refutal run --config examples/cbmc/refutal.toml --strict --output cbmc-opt-in.json
+          python -m refutal report cbmc-opt-in.json
       - run: python -m refutal list --json
       - run: python -m refutal run --check queue-safe --strict --output ci-report.json
       - run: python -m refutal report ci-report.json
