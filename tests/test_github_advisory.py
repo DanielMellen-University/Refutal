@@ -44,3 +44,15 @@ class LiteralGitHubOutputTests(unittest.TestCase):
         self.assertEqual(len(rows), MAX_ANNOTATIONS)
         self.assertTrue(all(row.startswith("::warning title=Refutal advisory::") for row in rows))
         self.assertIn("11 additional counterexamples", rows[-1])
+
+    def test_markdown_cells_cannot_start_links_markup_or_extra_table_rows(self):
+        from refutal.github_advisory import markdown_cell
+
+        raw = "name | `inline` <tag> & [label](https://example.invalid)\nsecond line"
+        literal = markdown_cell(raw)
+        self.assertEqual(literal.count("`"), 2)
+        self.assertNotIn("|", literal)
+        self.assertNotIn("<tag>", literal)
+        self.assertNotIn("\n", literal)
+        self.assertIn(r"\x7c", literal)
+        self.assertLessEqual(len(markdown_cell("x" * 400, limit=60)), 62)

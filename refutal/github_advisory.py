@@ -54,3 +54,9 @@ def annotations(findings: list[Finding]) -> tuple[str, ...]:
         *(warning_annotation(advisory_warning(item)) for item in failures[:shown]),
         warning_annotation(f"{len(failures) - shown} additional counterexamples; see the full Refutal report."),
     )
+
+
+def markdown_cell(value: str, *, limit: int = 300) -> str:
+    """Literal text in a GFM code span with no inline or table delimiters."""
+    text = display_text(value, limit, fence_table=True)
+    return "`" + (text or "-") + "`"
