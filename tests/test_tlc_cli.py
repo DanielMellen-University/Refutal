@@ -11,7 +11,8 @@ from refutal.cli import main
 from refutal.repo_process import ProcessResult
 from refutal.tlc_install import InstalledTlc
 
-from test_tlc_run import FAIL, PASS
+from test_tlc_frames import frame
+from test_tlc_run import DONE, FAIL, PASS, START
 
 
 def invoke(*args):
@@ -87,3 +88,25 @@ config_sha256 = "{sha256(cfg).hexdigest()}"
         self.assertEqual((code, error), (0, ""))
         self.assertEqual(json.loads(out)["results"][0]["outcome"], "proved")
         self.assertFalse(witness.exists())
+
+    def test_liveness_and_deadlock_witnesses_replay_through_the_cli(self):
+        situations = (
+            (2116, 13, "Temporal property Progress was violated.", "liveness", {"kind": "loop", "index": 0}),
+            (2114, 11, "Deadlock reached.", "deadlock", None),
+        )
+        for code, exit_code, body, expected, terminal in situations:
+            with self.subTest(expected=expected):
+                transcript = START + frame(code, 1, body) + frame(2217, 4, "1: <Initial>\nx = 0")
+                if expected == "liveness":
+                    transcript += frame(2122, 4, "1: Back to state: <Next>")
+                witness = self.root / f"{expected}.json"
+                with (
+                    patch("refutal.tlc_run.find_tlc", return_value=self.installed),
+                    patch("refutal.tlc_run.invoke_tlc", return_value=ProcessResult((), exit_code, None, transcript + DONE)),
+                ):
+                    actual, _, error = invoke("run", "--config", self.config, "--allow-tlc", "--strict", "--witness", witness)
+                self.assertEqual((actual, error), (1, ""))
+                captured = json.loads(witness.read_text())
+                self.assertEqual(captured["classification"], expected)
+                self.assertEqual(captured["terminal"], terminal)
+                self.assertEqual(invoke("replay", witness)[0], 0)
