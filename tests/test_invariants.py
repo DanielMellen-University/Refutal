@@ -25,3 +25,12 @@ class InvariantTests(unittest.TestCase):
         self.assertIsNone(invariant.violation({"x": {"b": True, "a": [1]}}))
         self.assertIn("expected", invariant.violation({"x": {"a": [1], "b": 1}}))
         self.assertIn("expected", invariant.violation({"x": {"a": [1.0], "b": True}}))
+
+    def test_integer_range_includes_boundaries_and_rejects_bool_and_float(self):
+        invariant = rule("integer_range", minimum=0, maximum=3)
+        for value in (0, 3):
+            self.assertIsNone(invariant.violation({"x": value}))
+        for value in (-1, 4, False, 1.0):
+            self.assertIn("expected integer", invariant.violation({"x": value}))
+        with self.assertRaisesRegex(InputError, "integer bounds"):
+            rule("integer_range", minimum=4, maximum=3)

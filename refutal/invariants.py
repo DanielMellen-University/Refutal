@@ -7,7 +7,11 @@ from typing import Any
 from .jsonio import InputError
 from .trace import State
 
-_RULE_FIELDS = {"present": frozenset(), "equals": frozenset({"expected"})}
+_RULE_FIELDS = {
+    "present": frozenset(),
+    "equals": frozenset({"expected"}),
+    "integer_range": frozenset({"minimum", "maximum"}),
+}
 
 
 @dataclass(frozen=True)
@@ -25,6 +29,10 @@ class Invariant:
             return f"field {self.field!r} is missing"
         if self.rule == "equals" and _json_repr(state[self.field]) != _json_repr(self.parameters["expected"]):
             return f"expected {self.field!r} to equal {_short(self.parameters['expected'])}, got {_short(state[self.field])}"
+        if self.rule == "integer_range":
+            lo, hi = self.parameters["minimum"], self.parameters["maximum"]
+            if type(state[self.field]) is not int or not lo <= state[self.field] <= hi:
+                return f"expected integer {self.field!r} in [{lo}, {hi}], got {_short(state[self.field])}"
         return None
 
 
@@ -50,4 +58,8 @@ def parse_invariant(raw: Any) -> Invariant:
     parameters = _RULE_FIELDS[rule]
     if set(raw) != {"name", "field", "rule"} | parameters:
         raise InputError(f"invariant {raw['name']!r} has incorrect fields for {rule!r}")
+    if rule == "integer_range":
+        lo, hi = raw["minimum"], raw["maximum"]
+        if type(lo) is not int or type(hi) is not int or lo > hi:
+            raise InputError("integer_range requires integer bounds with minimum <= maximum")
     return Invariant(raw["name"], raw["field"], rule, {key: raw[key] for key in parameters})
