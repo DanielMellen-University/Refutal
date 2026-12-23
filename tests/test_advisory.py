@@ -1,10 +1,14 @@
 """Trusted synthetic coverage for advisory output and exit semantics."""
 
 from dataclasses import replace
+import io
+import json
+from contextlib import redirect_stderr, redirect_stdout
 import unittest
 
 from refutal.advisory import RunMode, completed_exit
 from refutal.evidence import Finding
+from refutal.cli import main
 from refutal.runner import Violation
 from refutal.report import summarize_findings
 
@@ -48,3 +52,26 @@ class AdvisoryExitTests(unittest.TestCase):
         self.assertIn("step 2, 'capacity': size exceeds the configured range", advisory)
         self.assertIn("all 3 observed steps satisfied the configured checks", advisory)
         self.assertIn("1 proved, 1 counterexample, 0 error, 1 skipped", advisory)
+
+    def test_opt_in_cli_reports_failure_without_changing_machine_outcome(self):
+        args = ["run", "--check", "queue-counterexample"]
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            code = main(args + ["--warn-only", "--json"])
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out.getvalue())["results"][0]["outcome"], "counterexample")
+        self.assertIn("WARNING COUNTEREXAMPLE", err.getvalue())
+
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            self.assertEqual(main(args), 0)
+            self.assertEqual(main(args + ["--strict"]), 1)
+
+    def test_advisory_rejects_native_opt_ins_before_loading_config(self):
+        for option in ("--allow-cbmc", "--allow-kani", "--allow-tlc"):
+            with self.subTest(option=option):
+                err = io.StringIO()
+                with redirect_stderr(err):
+                    code = main(["run", "--warn-only", option, "--config", "not-read.toml"])
+                self.assertEqual(code, 2)
+                self.assertIn("native checker opt-ins are not allowed", err.getvalue())
+                self.assertNotIn("not-read", err.getvalue())

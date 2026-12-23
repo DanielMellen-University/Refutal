@@ -11,7 +11,7 @@ from .evidence import findings_json, read_findings, run_config
 from .jsonio import InputError, MAX_DOCUMENT_BYTES, decode_json, load_json
 from .kani_witness import replay_kani
 from .repo_cli import add_repo_arguments, repository_command
-from .report import explain_finding, render_json, render_text, summarize_findings
+from .report import advisory_warning, explain_finding, render_json, render_text, summarize_findings
 from .suite import run_manifest
 from .witness import replay
 
@@ -34,7 +34,12 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--json", action="store_true", help="emit versioned results on stdout")
     run.add_argument("--output", type=Path, help="write results to a new JSON file")
     run.add_argument("--witness", type=Path, help="write the first failing case witness to a new file")
-    run.add_argument("--strict", action="store_true", help="exit 1 for a counterexample")
+    policy = run.add_mutually_exclusive_group()
+    policy.add_argument("--strict", action="store_true", help="exit 1 for a counterexample")
+    policy.add_argument(
+        "--warn-only", action="store_true",
+        help="warn on observed counterexamples; input and operational errors still fail",
+    )
     run.add_argument("--allow-cbmc", action="store_true", help="run the installed checker on reviewed pinned C models")
     run.add_argument("--allow-kani", action="store_true", help="run preinstalled Kani on reviewed pinned Rust models")
     run.add_argument("--allow-tlc", action="store_true", help="run preinstalled TLC on reviewed pinned TLA+ models")
@@ -99,6 +104,8 @@ def _write_witness(path: Path, value: dict) -> None:
 
 def _configured_command(args: argparse.Namespace) -> int:
     if args.command in ("run", "list"):
+        if args.command == "run" and args.warn_only and (args.allow_cbmc or args.allow_kani or args.allow_tlc):
+            raise InputError("--warn-only is for observed data; native checker opt-ins are not allowed")
         checks = read_config(args.config)
         if args.command == "list":
             rows = [{"check": item.case.name, "target": item.target, "adapter": item.case.adapter} for item in checks]
@@ -118,8 +125,13 @@ def _configured_command(args: argparse.Namespace) -> int:
             _write_new_json(args.output, report)
         if args.witness is not None and witness is not None:
             _write_witness(args.witness, witness)
-        print(report if args.json else summarize_findings(findings))
-        return completed_exit(findings, RunMode.STRICT if args.strict else RunMode.NORMAL)
+        print(report if args.json else summarize_findings(findings, advisory=args.warn_only))
+        if args.json and args.warn_only:
+            for item in findings:
+                if item.outcome == "counterexample":
+                    print(advisory_warning(item), file=sys.stderr)
+        mode = RunMode.ADVISORY if args.warn_only else RunMode.STRICT if args.strict else RunMode.NORMAL
+        return completed_exit(findings, mode)
 
     raw = load_json(args.file)
     if args.command == "explain" and isinstance(raw, dict) and "case" in raw:
