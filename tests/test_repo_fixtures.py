@@ -42,3 +42,9 @@ class NativeFixtures(unittest.TestCase):
         self.require("cmake", "ctest")
         result = self.check_fixture("monolith", "cpp")
         self.assertIn("checks_cpp", result.artifacts[0].text)
+
+    def test_native_rust_build_and_check_stay_locked_and_offline(self):
+        self.require("cargo")
+        result = self.check_fixture("bedrock", "rust")
+        self.assertEqual([stage.args[0] for stage in result.stages], ["build", "test"])
+        self.assertIn("preserves_small_sum ... ok", result.stages[-1].output)
