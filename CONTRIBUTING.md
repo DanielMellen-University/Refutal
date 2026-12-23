@@ -31,3 +31,9 @@ CBMC fixture tests run when a trusted CBMC 6.x is already on PATH and
 otherwise skip. Do not install a model checker during shared CI. The
 portable tests also cover the parser, process boundaries, and witness replay
 with synthetic JSON transcripts, independently of tool availability.
+
+For RF-004, keep native Kani checks limited to the checked-in standalone
+Rust fixture. Do not install Kani during CI. When the supported release is
+absent its test skips, but portable result parsing and disabled-by-default
+CLI checks still run. The generated-Rust fixture requires the CI runner's
+local Rust compiler and tests a trusted playback stub, not Kani itself.

@@ -9,9 +9,11 @@ from typing import Any
 
 from .cbmc_model import CbmcModel, parse_cbmc_model
 from .jsonio import InputError, decode_json, read_document
+from .kani_model import KaniModel, parse_kani_model
 from .manifest import Case, parse_manifest, parse_name
 
 _CBMC_REPOS = {"danielmellen-university/relic", "danielmellen-university/wiretap"}
+_KANI_REPOS = {f"danielmellen-university/{name}" for name in ("bedrock", "ballot", "silicon")}
 _REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*")
 
 
@@ -20,6 +22,7 @@ class ConfiguredCheck:
     target: str
     case: Case
     cbmc: CbmcModel | None = None
+    kani: KaniModel | None = None
 
 
 def parse_config(raw: Any) -> tuple[ConfiguredCheck, ...]:
@@ -43,9 +46,9 @@ def parse_config(raw: Any) -> tuple[ConfiguredCheck, ...]:
     checks = raw["checks"]
     if not isinstance(checks, list) or not 1 <= len(checks) <= 256:
         raise InputError("checks must be an array of 1 to 256 check tables")
-    normalized_cases, target_repos, models = [], [], []
+    normalized_cases, target_repos, models, rust_models = [], [], [], []
     for index, check in enumerate(checks):
-        if not isinstance(check, dict) or not set(check) <= {"name", "target", "adapter", "trace", "rules", "skip", "cbmc"}:
+        if not isinstance(check, dict) or not set(check) <= {"name", "target", "adapter", "trace", "rules", "skip", "cbmc", "kani"}:
             raise InputError(f"check {index}: unknown field or not a table")
         target = check.get("target")
         if not isinstance(target, str) or target not in repos:
@@ -56,13 +59,21 @@ def parse_config(raw: Any) -> tuple[ConfiguredCheck, ...]:
             models.append(parse_cbmc_model(check["cbmc"]))
         else:
             models.append(None)
-        fields = {key: val for key, val in check.items() if key not in ("target", "rules", "cbmc")}
+        if "kani" in check:
+            if check.get("adapter") != "kani" or repos[target].lower() not in _KANI_REPOS:
+                raise InputError(f"check {index}: Kani models require a Bedrock, Ballot or Silicon Rust target")
+            rust_models.append(parse_kani_model(check["kani"]))
+        else:
+            rust_models.append(None)
+        fields = {key: val for key, val in check.items() if key not in ("target", "rules", "cbmc", "kani")}
         if "rules" in check:
             fields["checks"] = check["rules"]
         normalized_cases.append(fields)
         target_repos.append(repos[target])
     cases = parse_manifest({"version": raw["version"], "cases": normalized_cases})
-    return tuple(ConfiguredCheck(repo, case, model) for repo, case, model in zip(target_repos, cases, models))
+    return tuple(ConfiguredCheck(repo, case, c, rust) for repo, case, c, rust in zip(
+        target_repos, cases, models, rust_models,
+    ))
 
 
 def read_config(path: Path) -> tuple[ConfiguredCheck, ...]:

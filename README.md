@@ -177,6 +177,53 @@ witness files. Without `--strict`, a reported counterexample remains
 nonblocking; errors are always nonzero. Native fixture tests are skipped if
 CBMC is not installed.
 
+## Bounded Rust proofs with Kani
+
+A `[checks.kani]` table specifies one trusted standalone Rust file
+(`source`), its lowercase SHA-256 (`sha256`), and optional `unwind`
+(1–64, default 8) and `timeout` (1–120 seconds per harness, default 90).
+Target labels are Bedrock, Ballot or Silicon, but no target repo is cloned
+or used. A model can have up to eight explicit top-level, zero-argument
+`#[kani::proof]` functions, optionally protected by `#[cfg(kani)]`. Each gets
+its own exact `cargo kani` run and a result named `check::harness`. Only
+the listed proof attributes are accepted; directly visible includes, custom
+macro definitions and ambient environment macros are rejected. This lexical
+validation is not a compiler or a filesystem sandbox. Review the approved
+source for indirect imports or access to other files. A run may opt into at
+most two models; narrow it with `--check` when needed.
+
+This adapter targets the [Kani 0.69.0](https://github.com/model-checking/kani/releases/tag/kani-0.69.0)
+Linux release and its 0.1.0 JSON export schema. Set up Kani separately.
+The adapter looks for an already-complete release in `~/.kani` or an
+absolute `KANI_HOME`, then dispatches to the installed release driver
+without invoking the downloading proxy. Unsupported hosts or a missing
+installation skip without accessing model source. Every authorized run
+gets a private crate with no dependencies or build script, offline Cargo,
+bounded time and bounded output. Use only a reviewed model and trusted
+preinstalled tools; scratch isolation is not an operating-system sandbox.
+
+```sh
+refutal run --config examples/kani/refutal.toml --allow-kani --strict --witness rust-counterexample.json
+refutal replay rust-counterexample.json --rust-test replay.rs
+```
+
+The fixture contains one passing and one intentionally failing arithmetic
+harness. `--allow-kani` is required to check either one. A completed Kani
+proof only covers the reviewed model, assumptions, checks and unwind bound.
+An incomplete or vacuous result is not a proof. Counterexamples retain
+the failing check and model line when recorded. When Kani supplies a single
+recognizable concrete test with an exact check label and no ambiguous cover
+evidence, the witness retains bounded byte vectors. Refutal emits fresh Rust source from those numeric values;
+it does not run or copy code from solver output. If Kani cannot reconstruct
+values, JSON replay still works but emits no test.
+
+To run a generated test yourself, inspect it and append it to the same
+module as the original reviewed harness in a disposable fixture crate.
+Use the **same Kani version and architecture** and its documented
+[`cargo kani playback -Z concrete-playback`](https://model-checking.github.io/kani/reference/experimental/concrete-playback.html)
+command. Refutal does not compile or execute the exported test. Without
+`--strict`, an ordinary counterexample remains nonblocking.
+
 ## Development
 
 ```sh

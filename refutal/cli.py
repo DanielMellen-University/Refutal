@@ -8,6 +8,7 @@ import sys
 from .config import read_config
 from .evidence import findings_json, read_findings, run_config
 from .jsonio import InputError, MAX_DOCUMENT_BYTES, decode_json, load_json
+from .kani_witness import replay_kani
 from .repo_cli import add_repo_arguments, repository_command
 from .report import explain_finding, render_json, render_text, summarize_findings
 from .suite import run_manifest
@@ -25,6 +26,7 @@ def _parser() -> argparse.ArgumentParser:
     witness = commands.add_parser("replay", help="reproduce a recorded witness without source files")
     witness.add_argument("witness", type=Path)
     witness.add_argument("--json", action="store_true", help="emit a machine-readable report")
+    witness.add_argument("--rust-test", type=Path, help="write a generated Kani replay test to a new file")
     run = commands.add_parser("run", help="run checks from refutal.toml")
     run.add_argument("--config", type=Path, default=Path("refutal.toml"))
     run.add_argument("--check", action="append", help="run a named check; repeat to select several")
@@ -33,6 +35,7 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--witness", type=Path, help="write the first failing case witness to a new file")
     run.add_argument("--strict", action="store_true", help="exit 1 for a counterexample")
     run.add_argument("--allow-cbmc", action="store_true", help="run the installed checker on reviewed pinned C models")
+    run.add_argument("--allow-kani", action="store_true", help="run preinstalled Kani on reviewed pinned Rust models")
 
     listing = commands.add_parser("list", help="list configured checks without running them")
     listing.add_argument("--config", type=Path, default=Path("refutal.toml"))
@@ -57,7 +60,15 @@ def main(argv: list[str] | None = None) -> int:
             return _configured_command(args)
         render = render_json if args.json else render_text
         if args.command == "replay":
-            result = replay(load_json(args.witness))
+            raw = load_json(args.witness)
+            if args.rust_test is not None:
+                result, generated = replay_kani(raw)
+                if generated is None:
+                    raise InputError("Kani witness has no concrete test values to export")
+                with args.rust_test.open("x", encoding="utf-8", newline="\n") as output:
+                    output.write(generated)
+            else:
+                result = replay(raw)
             print(render([result]))
             return 0
         run = run_manifest(args.manifest, collect_witness=args.witness is not None)
@@ -98,6 +109,7 @@ def _configured_command(args: argparse.Namespace) -> int:
 
         findings, witness = run_config(
             args.config, checks, selected=args.check, collect_witness=args.witness is not None, allow_cbmc=args.allow_cbmc,
+            allow_kani=args.allow_kani,
         )
         report = findings_json(findings)
         if args.output is not None:

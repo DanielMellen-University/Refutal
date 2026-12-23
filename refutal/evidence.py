@@ -11,6 +11,8 @@ from . import __version__
 from .cbmc_run import run_cbmc
 from .config import ConfiguredCheck
 from .jsonio import InputError
+from .kani_discovery import MAX_HARNESSES
+from .kani_run import KaniRecord, run_kani
 from .runner import Result, Violation
 from .suite import run_case
 
@@ -38,16 +40,39 @@ def run_config(
     selected: list[str] | None = None,
     collect_witness: bool = False,
     allow_cbmc: bool = False,
+    allow_kani: bool = False,
 ) -> tuple[list[Finding], dict | None]:
     if selected:
         unknown = set(selected) - {entry.case.name for entry in checks}
         if unknown:
             raise InputError("unknown configured checks: " + ", ".join(map(ascii, sorted(unknown))))
 
+    active = [entry for entry in checks if not selected or entry.case.name in selected]
+    enabled_kani = sum(1 for entry in active if allow_kani and entry.kani is not None and entry.case.skip is None)
+    if enabled_kani > 2 or len(active) + enabled_kani * (MAX_HARNESSES - 1) > 256:
+        raise InputError("select fewer configured checks: a run allows two Kani models and up to 256 result rows")
+
     findings = []
     witness = None
-    for entry in checks:
-        if selected and entry.case.name not in selected:
+    for entry in active:
+        if entry.kani is not None and entry.case.skip is None:
+            items = (
+                run_kani(path, entry.case.name, entry.kani, os.environ, collect_witness=collect_witness and witness is None)
+                if allow_kani else
+                (KaniRecord(Result(entry.case.name, "skip", reason="Kani needs explicit --allow-kani"), 0.0),)
+            )
+            for item in items:
+                result = item.result
+                versions = {"refutal": __version__, "python": platform.python_version()}
+                if item.program is not None:
+                    versions["kani"] = item.program
+                findings.append(Finding(
+                    result.name, entry.target, _STATUS[result.status], item.duration_ms, versions,
+                    "bounded_kani" if item.program is not None else "not_run", result.inspected_steps,
+                    result.violation, result.reason,
+                ))
+                if witness is None and item.witness is not None:
+                    witness = item.witness
             continue
         started = perf_counter_ns()
         capture = collect_witness and witness is None
