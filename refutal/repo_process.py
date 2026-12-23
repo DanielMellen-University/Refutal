@@ -9,6 +9,8 @@ from threading import Event, Thread
 from time import monotonic
 from typing import Mapping
 
+from .jsonio import InputError
+
 # Keep only operating-system/toolchain discovery, never inheriting general
 # application tokens or target-specific runtime environment variables.
 _SYSTEM_KEYS = (
@@ -30,6 +32,26 @@ def external_search_path(value: str, excluded: Path) -> str:
         except (OSError, RuntimeError):
             continue
     return os.pathsep.join(result)
+
+
+def job_base(source: Path, inherited: Mapping[str, str]) -> Path:
+    """Choose scratch outside the source without making a probe file there."""
+    candidates = [inherited.get(key, "") for key in ("TMPDIR", "TEMP", "TMP")]
+    if os.name == "nt":
+        candidates.append(str(Path.home() / "AppData" / "Local" / "Temp"))
+    else:
+        candidates.extend(("/tmp", "/var/tmp"))
+    for candidate in candidates:
+        try:
+            path = Path(candidate)
+            if not path.is_absolute():
+                continue
+            actual = path.resolve(strict=True)
+            if actual.is_dir() and not actual.is_relative_to(source) and os.access(actual, os.W_OK | os.X_OK):
+                return actual
+        except (OSError, RuntimeError):
+            continue
+    raise InputError("no writable disposable work directory exists outside the selected source")
 
 
 def build_environment(work: Path, search_path: str, inherited: Mapping[str, str]) -> dict[str, str]:

@@ -5,7 +5,7 @@ from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
-from refutal.repo_process import build_environment, execute, external_search_path
+from refutal.repo_process import build_environment, execute, external_search_path, job_base
 
 
 class BuildEnvironmentTests(unittest.TestCase):
@@ -18,6 +18,17 @@ class BuildEnvironmentTests(unittest.TestCase):
             (target / "bin").mkdir()
             raw = os.pathsep.join((".", "", str(target / "bin"), str(tools), str(tools)))
             self.assertEqual(external_search_path(raw, target), str(tools))
+
+    def test_explicit_temp_root_under_source_is_never_selected(self):
+        with TemporaryDirectory() as temp:
+            base = Path(temp).resolve()
+            source, outside = base / "source", base / "outside"
+            source.mkdir()
+            outside.mkdir()
+            (source / "tmp").mkdir()
+            chosen = job_base(source, {"TMPDIR": str(source / "tmp"), "TEMP": str(outside)})
+            self.assertEqual(chosen, outside)
+            self.assertEqual(list((source / "tmp").iterdir()), [])
 
     def test_no_inherited_home_or_secrets_in_child_environment(self):
         with TemporaryDirectory() as temp:

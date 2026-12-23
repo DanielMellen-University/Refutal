@@ -11,7 +11,7 @@ from .repo_adapter import Command, Language
 from .repo_artifacts import Artifact, collect
 from .repo_locate import detect, locate
 from .repo_paths import local_target
-from .repo_process import ProcessResult, build_environment, execute, external_search_path
+from .repo_process import ProcessResult, build_environment, execute, external_search_path, job_base
 from .repo_snapshot import Pin, pin_tree
 from .repo_targets import Target
 from .repo_tools import resolve_tool
@@ -130,7 +130,7 @@ def check_target(
     source = local_target(workspace, relative)
     adapter = LocalAdapter(target)
     adapter.detect(source)
-    with TemporaryDirectory(prefix="refutal-repo-") as directory:
+    with TemporaryDirectory(prefix="refutal-repo-", dir=job_base(source, inherited)) as directory:
         job = Path(directory).resolve()
         copied = job / "src"
         copied.mkdir()
