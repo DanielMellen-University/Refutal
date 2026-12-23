@@ -1,12 +1,13 @@
 """Declarative checks on explicit states; no evaluation of adapter code."""
 
 from dataclasses import dataclass
+import json
 from typing import Any
 
 from .jsonio import InputError
 from .trace import State
 
-_RULE_FIELDS = {"present": frozenset()}
+_RULE_FIELDS = {"present": frozenset(), "equals": frozenset({"expected"})}
 
 
 @dataclass(frozen=True)
@@ -22,7 +23,18 @@ class Invariant:
     def violation(self, state: State, previous: State | None = None) -> str | None:
         if self.field not in state:
             return f"field {self.field!r} is missing"
+        if self.rule == "equals" and _json_repr(state[self.field]) != _json_repr(self.parameters["expected"]):
+            return f"expected {self.field!r} to equal {_short(self.parameters['expected'])}, got {_short(state[self.field])}"
         return None
+
+
+def _json_repr(value: Any) -> str:
+    return json.dumps(value, sort_keys=True, ensure_ascii=True, separators=(",", ":"))
+
+
+def _short(value: Any) -> str:
+    rendered = _json_repr(value)
+    return rendered if len(rendered) <= 160 else rendered[:157] + "..."
 
 
 def parse_invariant(raw: Any) -> Invariant:

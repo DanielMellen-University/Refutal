@@ -19,3 +19,9 @@ class InvariantTests(unittest.TestCase):
             rule("typo")
         with self.assertRaisesRegex(InputError, "incorrect fields"):
             rule("present", extra=42)
+
+    def test_equals_uses_structural_json_equality_not_python_coercion(self):
+        invariant = rule("equals", expected={"a": [1], "b": True})
+        self.assertIsNone(invariant.violation({"x": {"b": True, "a": [1]}}))
+        self.assertIn("expected", invariant.violation({"x": {"a": [1], "b": 1}}))
+        self.assertIn("expected", invariant.violation({"x": {"a": [1.0], "b": True}}))
