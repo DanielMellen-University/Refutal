@@ -57,3 +57,8 @@ class CbmcVerdictTests(unittest.TestCase):
         recursion = prop("FAILURE", "helper.recursion")
         result = classify_cbmc(CbmcOutput("CBMC 6", "failure", (recursion,)), 10, 4)
         self.assertEqual(result.status, "skip")
+
+    def test_inconclusive_exit_cannot_hide_a_contradictory_failed_property(self):
+        output = CbmcOutput("CBMC 6", "inconclusive", (prop("UNKNOWN", "example.unknown.1"), prop("FAILURE")))
+        with self.assertRaisesRegex(InputError, "disagree"):
+            classify_cbmc(output, 5, 4)

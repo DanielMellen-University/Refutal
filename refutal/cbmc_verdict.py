@@ -25,11 +25,13 @@ def is_unwind_property(identifier: str) -> bool:
 def classify_cbmc(output: CbmcOutput, exit_code: int, unwind: int) -> CbmcVerdict:
     if any(prop.status == "ERROR" for prop in output.properties):
         raise InputError("CBMC failed to check a model property")
+    failed = [prop for prop in output.properties if prop.status == "FAILURE"]
     if (exit_code, output.status) == (5, "inconclusive"):
+        if failed:
+            raise InputError("CBMC property results disagree with its inconclusive verdict")
         return CbmcVerdict("skip", f"CBMC was inconclusive at unwind {unwind}")
     if (exit_code, output.status) not in ((0, "success"), (10, "failure")):
         raise InputError("CBMC process exit and verification verdict disagree")
-    failed = [prop for prop in output.properties if prop.status == "FAILURE"]
     if bool(failed) != (exit_code == 10):
         raise InputError("CBMC property results and verification verdict disagree")
     unwind_failed = any(is_unwind_property(prop.identifier) for prop in failed)
