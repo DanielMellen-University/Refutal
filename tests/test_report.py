@@ -1,7 +1,8 @@
 import json
 import unittest
 
-from refutal.report import render_json, render_text
+from refutal.evidence import Finding
+from refutal.report import render_json, render_text, summarize_findings
 from refutal.runner import Result, Violation
 
 
@@ -15,3 +16,13 @@ class ReportTests(unittest.TestCase):
         self.assertEqual(data["version"], 1)
         self.assertEqual([item["status"] for item in data["results"]], ["fail", "unavailable"])
         self.assertEqual(data["results"][0]["violation"]["step"], 1)
+
+    def test_summary_groups_by_target_and_sanitizes_report_strings(self):
+        outcomes = [
+            Finding("check", "z/repo", "skipped", 0, {}, "not_run", 0, None, "not\nrun"),
+            Finding("check", "a/repo", "proved", 1, {}, "observed_trace", 2, None, None),
+        ]
+        report = summarize_findings(outcomes)
+        self.assertLess(report.find("'a/repo'"), report.find("'z/repo'"))
+        self.assertIn("all 2 observed steps", report)
+        self.assertIn(r"not\nrun", report)
