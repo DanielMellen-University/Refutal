@@ -185,3 +185,22 @@ class AdvisoryExitTests(unittest.TestCase):
             self.assertIn("WARNING COUNTEREXAMPLE", err.getvalue())
             self.assertIn("Refutal input error", err.getvalue())
             self.assertEqual(output.read_text(encoding="utf-8"), "do not overwrite")
+
+    def test_overfull_job_summary_fails_without_mutating_report_or_summary(self):
+        from refutal.summary_file import MAX_STEP_SUMMARY_BYTES
+
+        with tempfile.TemporaryDirectory() as temp:
+            summary = Path(temp) / "summary.md"
+            content = b"x" * MAX_STEP_SUMMARY_BYTES
+            summary.write_bytes(content)
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = main([
+                    "run", "--warn-only", "--check", "queue-counterexample",
+                    "--json", "--github-annotations", "--github-summary", str(summary),
+                ])
+            self.assertEqual(code, 2)
+            self.assertEqual(json.loads(out.getvalue())["results"][0]["outcome"], "counterexample")
+            self.assertEqual(err.getvalue().count("::warning title=Refutal advisory::"), 1)
+            self.assertIn("1 MiB", err.getvalue())
+            self.assertEqual(summary.read_bytes(), content)
