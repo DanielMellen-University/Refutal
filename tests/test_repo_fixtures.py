@@ -69,7 +69,12 @@ class NativeFixtures(unittest.TestCase):
             env["PATH"] = str(candidates[0].parent) + os.pathsep + env.get("PATH", "")
             result = self.check_fixture("m0n0lith-2", "relic", env=env)
             self.assertEqual([stage.stage for stage in result.stages], ["build", "run"])
+            self.assertIn("-DRELIC_EXE:FILEPATH=<relic>", result.stages[0].args)
+            self.assertIn("Using relic: <relic>", result.stages[0].output)
             self.assertIn("Relic fixture ok", result.artifacts[0].text)
+            self.assertIn("<relic>", result.artifacts[0].text)
+            self.assertNotIn(temp, result.artifacts[0].text)
+            self.assertIn("SHA-256 refer to raw bytes", result.artifacts[0].note)
 
     def test_relic_fixture_with_actual_host_when_explicitly_requested(self):
         if os.environ.get("REFUTAL_TEST_REAL_RELIC") != "1":

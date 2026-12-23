@@ -1,6 +1,7 @@
 """Comparable repository check stages with read-only inspection by default."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+import os
 import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -69,6 +70,15 @@ class Stage:
     output: str
 
 
+def redact_check_paths(value: str, job: Path, tools: Mapping[str, Path]) -> str:
+    """Avoid exporting the resolved tool paths or private job directory."""
+    replacements = {alias: f"<{name}>" for name, path in tools.items() for alias in (str(path), path.as_posix())}
+    replacements.update({alias: "<job>" for alias in (str(job), job.as_posix())})
+    for alias in sorted(replacements, key=len, reverse=True):
+        value = re.sub(re.escape(alias), replacements[alias], value, flags=re.IGNORECASE if os.name == "nt" else 0)
+    return value
+
+
 class LocalAdapter:
     """Stock language adapter; new checkers can provide the same stage methods."""
 
@@ -87,8 +97,14 @@ class LocalAdapter:
     def run(self, job: Path, tools: dict[str, Path], env: Mapping[str, str], timeout: float) -> tuple[Stage, ...]:
         return self._steps("run", self.target.recipe.run, job, tools, env, timeout)
 
-    def collect(self, job: Path) -> tuple[Artifact, ...]:
-        return collect(job, self.target.recipe.artifacts)
+    def collect(self, job: Path, tools: Mapping[str, Path]) -> tuple[Artifact, ...]:
+        artifacts = []
+        for item in collect(job, self.target.recipe.artifacts):
+            redacted = None if item.text is None else redact_check_paths(item.text, job, tools)
+            if redacted != item.text:
+                item = replace(item, text=redacted, note="local paths redacted; size and SHA-256 refer to raw bytes")
+            artifacts.append(item)
+        return tuple(artifacts)
 
     @staticmethod
     def _steps(
@@ -97,11 +113,11 @@ class LocalAdapter:
     ) -> tuple[Stage, ...]:
         results = []
         for index, command in enumerate(commands, start=1):
-            path = tools[command.tool.name]
-            result: ProcessResult = execute((str(path), *command.args), job, env, timeout)
-            # Keep the result shareable by not embedding the host tool path.
-            results.append(Stage(stage, index, command.tool.name, command.args, result.exit_code, result.message,
-                                 result.output))
+            result: ProcessResult = execute(command.resolved_argv(tools), job, env, timeout)
+            results.append(Stage(
+                stage, index, command.tool.name, command.declared_argv()[1:], result.exit_code, result.message,
+                redact_check_paths(result.output, job, tools),
+            ))
             if result.exit_code != 0 or result.message is not None:
                 break
         return tuple(results)
@@ -145,7 +161,7 @@ def check_target(
         env = build_environment(job, external_search_path(inherited_path, source), inherited)
         build = adapter.build(job, tools, env, timeout)
         if build and (build[-1].exit_code != 0 or build[-1].diagnostic is not None):
-            return CheckResult(target.key, "error", "repository build stage failed", pin, build, adapter.collect(job))
+            return CheckResult(target.key, "error", "repository build stage failed", pin, build, adapter.collect(job, tools))
         run = adapter.run(job, tools, env, timeout)
         if run and (run[-1].diagnostic is not None or run[-1].exit_code is None):
             outcome, reason = "error", "repository check could not finish"
@@ -153,4 +169,4 @@ def check_target(
             outcome, reason = "failed", "repository checks reported failure (not a model-checking counterexample)"
         else:
             outcome, reason = "passed", None
-        return CheckResult(target.key, outcome, reason, pin, (*build, *run), adapter.collect(job))
+        return CheckResult(target.key, outcome, reason, pin, (*build, *run), adapter.collect(job, tools))

@@ -41,6 +41,7 @@ class RepositoryTargetTests(unittest.TestCase):
         self.assertEqual([tool.name for tool in recipe.tools], ["relic", "cmake", "ctest"])
         self.assertIn("pinned version", recipe.tools[0].unavailable())
         self.assertEqual(len(recipe.build), 1)
+        self.assertIn("-DRELIC_EXE:FILEPATH=<relic>", recipe.build[0].declared_argv())
         self.assertEqual(recipe.run[0].tool.name, "ctest")
         self.assertEqual(len(targets()), 7)
 

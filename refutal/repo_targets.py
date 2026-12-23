@@ -48,7 +48,8 @@ def desktop_recipe() -> Recipe:
     # The desktop's CMake config finds an installed Relic host and registers
     # its golden tests; it does not build/download the host itself.
     recipe = cmake_recipe(Language.RELIC, ("shell/desktop.relic",))
-    return replace(recipe, build=recipe.build[:1], prerequisites=(RELIC,))
+    configure = replace(recipe.build[0], tool_paths=(("-DRELIC_EXE:FILEPATH", RELIC),))
+    return replace(recipe, build=(configure,), prerequisites=(RELIC,))
 
 
 @dataclass(frozen=True)
