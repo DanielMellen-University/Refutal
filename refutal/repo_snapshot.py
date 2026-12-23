@@ -1,12 +1,14 @@
 """Bounded, read-only inventory for explicitly selected source trees."""
 
+from contextlib import contextmanager
 from dataclasses import dataclass
 import os
 from pathlib import Path, PureWindowsPath
 import stat
+from typing import BinaryIO, Iterator
 
 from .jsonio import InputError
-from .repo_paths import checked_mode, safe_parts
+from .repo_paths import checked_mode, contained_path, safe_parts
 
 MAX_ENTRIES = 24_000
 MAX_LEVELS = 48
@@ -75,3 +77,27 @@ def inventory(root: Path) -> tuple[Entry, ...]:
     except OSError as exc:
         raise InputError(f"source inventory failed: {exc.strerror or type(exc).__name__}") from exc
     return tuple(sorted(contents, key=lambda entry: entry.relative))
+
+
+def _identity(info: os.stat_result) -> tuple[int, ...]:
+    return (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_mode, info.st_nlink)
+
+
+@contextmanager
+def read_entry(root: Path, entry: Entry) -> Iterator[BinaryIO]:
+    """Open a known regular file only if it still matches the inventory."""
+    if entry.directory:
+        raise InputError("cannot read a source directory as a file")
+    try:
+        location = contained_path(root, entry.relative)
+        if _identity(location.lstat()) != _identity(entry.info):
+            raise InputError(f"source changed during snapshot: {entry.relative!r}")
+        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+        with os.fdopen(os.open(location, flags), "rb") as source:
+            if _identity(os.fstat(source.fileno())) != _identity(entry.info):
+                raise InputError(f"source changed during open: {entry.relative!r}")
+            yield source
+            if _identity(os.fstat(source.fileno())) != _identity(entry.info):
+                raise InputError(f"source changed during read: {entry.relative!r}")
+    except OSError as exc:
+        raise InputError(f"source read failed for {entry.relative!r}: {exc.strerror or type(exc).__name__}") from exc

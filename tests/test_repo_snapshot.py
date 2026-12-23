@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from refutal.jsonio import InputError
-from refutal.repo_snapshot import inventory
+from refutal.repo_snapshot import inventory, read_entry
 
 
 class InventoryTests(unittest.TestCase):
@@ -45,3 +45,16 @@ class InventoryTests(unittest.TestCase):
                 self.skipTest("this host does not allow test-created symlinks")
             with self.assertRaisesRegex(InputError, "symbolic links"):
                 inventory(source)
+
+
+    def test_inventory_identity_is_rechecked_before_read(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "value").write_bytes(b"stable")
+            entry = inventory(root)[0]
+            with read_entry(root, entry) as source:
+                self.assertEqual(source.read(), b"stable")
+            (root / "value").write_bytes(b"changed value")
+            with self.assertRaisesRegex(InputError, "changed during snapshot"):
+                with read_entry(root, entry):
+                    self.fail("a changed source reached the reader")
