@@ -3,7 +3,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from refutal.repo_adapter import Command, Language
-from refutal.repo_run import LocalAdapter, inspect_target
+from refutal.repo_run import LocalAdapter, check_target, inspect_target
 from refutal.repo_targets import get_target
 from refutal.repo_tools import ToolSpec
 
@@ -41,3 +41,26 @@ class InspectTests(unittest.TestCase):
         self.assertEqual(result[0].tool, "demo")
         self.assertEqual(result[0].exit_code, 1)
         self.assertEqual(result[0].output, "failure")
+
+
+    def test_no_approval_stale_pins_and_missing_tools_have_distinct_results(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            wiretap_source(root)
+            target = get_target("wiretap")
+            not_approved = check_target(target, root, ".", None, {})
+            self.assertEqual(not_approved.outcome, "skipped")
+            self.assertEqual(not_approved.stages, ())
+            old = inspect_target(target, root, ".", "").source
+            (root / "src" / "test.c").write_text("changed", encoding="utf-8")
+            changed = check_target(target, root, ".", old.sha256, {})
+            self.assertEqual(changed.outcome, "error")
+            self.assertIn("pin does not match", changed.reason)
+            self.assertEqual(changed.stages, ())
+            new = inspect_target(target, root, ".", "").source
+            skipped = check_target(target, root, ".", new.sha256, {})
+            self.assertEqual(skipped.outcome, "skipped")
+            self.assertIn("cmake", skipped.reason)
+            self.assertIn("install CMake", skipped.reason)
+            self.assertEqual(skipped.stages, ())
+            self.assertFalse((root / "build").exists())
