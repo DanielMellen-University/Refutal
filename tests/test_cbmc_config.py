@@ -30,3 +30,28 @@ class CbmcConfigTests(unittest.TestCase):
         cfg["checks"][0].pop("cbmc")
         record, = parse_config(cfg)
         self.assertIsNone(record.cbmc)
+
+    def test_cfg_run_remains_read_only_until_cbmc_is_opted_in(self):
+        from pathlib import Path
+        from unittest.mock import patch
+
+        from refutal.evidence import findings_json, read_findings, run_config
+        from refutal.runner import Result
+        import json
+
+        checks = parse_config(self.config())
+        with patch("refutal.evidence.run_cbmc", return_value=(Result("bounded", "pass", reason="unwind 5"),
+                                                              None, "CBMC 6.0.0")) as run:
+            blocked, witness = run_config(Path("refutal.toml"), checks)
+            self.assertEqual(blocked[0].outcome, "skipped")
+            self.assertEqual(blocked[0].scope, "not_run")
+            self.assertIn("--allow-cbmc", blocked[0].reason)
+            self.assertIsNone(witness)
+            run.assert_not_called()
+            proved, witness = run_config(Path("refutal.toml"), checks, allow_cbmc=True)
+            run.assert_called_once()
+            self.assertIsNone(witness)
+        self.assertEqual(proved[0].outcome, "proved")
+        self.assertEqual(proved[0].scope, "bounded_cbmc")
+        self.assertEqual(proved[0].tool_versions["cbmc"], "CBMC 6.0.0")
+        self.assertEqual(read_findings(json.loads(findings_json(proved))), proved)

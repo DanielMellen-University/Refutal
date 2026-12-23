@@ -2,14 +2,16 @@
 
 from dataclasses import asdict, dataclass
 import json
+import os
 from pathlib import Path
 import platform
 from time import perf_counter_ns
 
 from . import __version__
+from .cbmc_run import run_cbmc
 from .config import ConfiguredCheck
 from .jsonio import InputError
-from .runner import Violation
+from .runner import Result, Violation
 from .suite import run_case
 
 OUTCOMES = ("proved", "counterexample", "error", "skipped")
@@ -35,6 +37,7 @@ def run_config(
     *,
     selected: list[str] | None = None,
     collect_witness: bool = False,
+    allow_cbmc: bool = False,
 ) -> tuple[list[Finding], dict | None]:
     if selected:
         unknown = set(selected) - {entry.case.name for entry in checks}
@@ -47,14 +50,25 @@ def run_config(
         if selected and entry.case.name not in selected:
             continue
         started = perf_counter_ns()
-        result, captured = run_case(path, entry.case, collect_witness=collect_witness and witness is None)
-        duration = round((perf_counter_ns() - started) / 1_000_000, 3)
+        capture = collect_witness and witness is None
         versions = {"refutal": __version__, "python": platform.python_version()}
-        if entry.case.adapter == "trace" and result.status not in ("skip", "unavailable"):
-            versions["trace"] = "1"
+        scope = "observed_trace" if entry.case.adapter == "trace" else "not_run"
+        if entry.cbmc is not None and entry.case.skip is None:
+            if not allow_cbmc:
+                result, captured = Result(entry.case.name, "skip", reason="CBMC needs explicit --allow-cbmc"), None
+            else:
+                result, captured, program = run_cbmc(path, entry.case.name, entry.cbmc, os.environ, collect_witness=capture)
+                scope = "bounded_cbmc"
+                if program is not None:
+                    versions["cbmc"] = program
+        else:
+            result, captured = run_case(path, entry.case, collect_witness=capture)
+            if entry.case.adapter == "trace" and result.status not in ("skip", "unavailable"):
+                versions["trace"] = "1"
+        duration = round((perf_counter_ns() - started) / 1_000_000, 3)
         findings.append(Finding(
             result.name, entry.target, _STATUS[result.status], duration, versions,
-            "observed_trace" if entry.case.adapter == "trace" else "not_run",
+            scope,
             result.inspected_steps, result.violation, result.reason,
         ))
         if captured is not None:
