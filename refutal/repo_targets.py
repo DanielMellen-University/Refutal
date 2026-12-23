@@ -1,6 +1,6 @@
 """Built-in, inspectable recipes; configuration cannot supply shell commands."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 from .jsonio import InputError
 from .repo_adapter import Command, Language, Recipe
@@ -36,6 +36,19 @@ def cargo_recipe() -> Recipe:
     )
 
 
+RELIC = ToolSpec(
+    "relic",
+    "build and install the matching Relic host from the checkout's pinned version, then put it on PATH",
+)
+
+
+def desktop_recipe() -> Recipe:
+    # The desktop's CMake config finds an installed Relic host and registers
+    # its golden tests; it does not build/download the host itself.
+    recipe = cmake_recipe(Language.RELIC, ("shell/desktop.relic",))
+    return replace(recipe, build=recipe.build[:1], prerequisites=(RELIC,))
+
+
 @dataclass(frozen=True)
 class Target:
     key: str
@@ -50,6 +63,7 @@ _TARGETS = (
     Target("ballot", "DanielMellen-University/Ballot", cargo_recipe()),
     Target("silicon", "DanielMellen-University/Silicon", cargo_recipe()),
     Target("monolith", "DanielMellen-University/MONOLITH", cmake_recipe(Language.CPP, ("src",))),
+    Target("m0n0lith-2", "DanielMellen-University/M0N0LITH-2", desktop_recipe()),
 )
 
 

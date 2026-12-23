@@ -29,7 +29,8 @@ class Recipe:
     build: tuple[Command, ...]
     run: tuple[Command, ...]
     artifacts: tuple[str, ...] = ()
+    prerequisites: tuple[ToolSpec, ...] = ()
 
     @property
     def tools(self) -> tuple[ToolSpec, ...]:
-        return tuple(dict.fromkeys(step.tool for step in (*self.build, *self.run)))
+        return tuple(dict.fromkeys((*self.prerequisites, *(step.tool for step in (*self.build, *self.run)))))

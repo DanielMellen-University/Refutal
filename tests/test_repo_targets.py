@@ -33,6 +33,16 @@ class RepositoryTargetTests(unittest.TestCase):
         self.assertIn("CMakeLists.txt", recipe.markers)
         self.assertIn("--output-on-failure", recipe.run[0].args)
 
+    def test_relic_desktop_uses_an_installed_matching_host(self):
+        recipe = get_target("m0n0lith-2").recipe
+        self.assertEqual(recipe.language, Language.RELIC)
+        self.assertIn("shell/desktop.relic", recipe.markers)
+        self.assertEqual([tool.name for tool in recipe.tools], ["relic", "cmake", "ctest"])
+        self.assertIn("pinned version", recipe.tools[0].unavailable())
+        self.assertEqual(len(recipe.build), 1)
+        self.assertEqual(recipe.run[0].tool.name, "ctest")
+        self.assertEqual(len(targets()), 7)
+
     def test_unknown_targets_are_rejected(self):
         with self.assertRaisesRegex(InputError, "unknown repository adapter target"):
             get_target("another-org/Wiretap")
