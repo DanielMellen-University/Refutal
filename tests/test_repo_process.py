@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from refutal.repo_process import build_environment, execute, external_search_path
 
@@ -49,3 +50,15 @@ class ExecutionTests(unittest.TestCase):
         result = execute(("not-absolute",), Path.cwd(), {}, 1)
         self.assertIsNone(result.exit_code)
         self.assertIn("absolute resolved tool", result.message)
+
+
+    def test_timeout_and_output_cap_are_reported_as_operational_errors(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            env = build_environment(root, os.defpath, os.environ)
+            slow = execute((sys.executable, "-c", "import time; time.sleep(4)"), root, env, 0.1)
+            self.assertIn("timed out", slow.message)
+            with patch("refutal.repo_process.MAX_OUTPUT_BYTES", 32):
+                loud = execute((sys.executable, "-c", "print('x' * 4096)"), root, env, 10)
+            self.assertIn("output limit", loud.message)
+            self.assertEqual(len(loud.output), 32)

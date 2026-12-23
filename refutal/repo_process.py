@@ -84,6 +84,8 @@ def execute(
     argv: tuple[str, ...], cwd: Path, env: Mapping[str, str], timeout: float,
 ) -> ProcessResult:
     """Run an exact argument vector without a shell or interactive input."""
+    if not 0 < timeout <= 600:
+        return ProcessResult(argv, None, "command timeout must be in (0, 600] seconds", "")
     if not argv or not Path(argv[0]).is_absolute():
         return ProcessResult(argv, None, "an absolute resolved tool is required", "")
     try:
