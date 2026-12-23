@@ -231,3 +231,54 @@ python -m unittest discover -s tests -v
 ```
 
 See [BACKLOG.md](BACKLOG.md) for staged work. License: [MIT](LICENSE).
+
+## Temporal models with TLC
+
+The `tla` adapter checks an explicitly chosen, independently reviewed finite
+TLA+ model. Use a trusted installed Java runtime and a compatible standalone
+[TLC 1.8.0 release jar](https://github.com/tlaplus/tlaplus/releases/tag/v1.8.0).
+Set `REFUTAL_TLC_JAR` to the absolute local jar path and
+`REFUTAL_TLC_JAR_SHA256` to its independently reviewed lowercase SHA-256. The
+adapter does not download either tool. With neither variable set or the local
+tool missing, it reports a skip. A partial configuration or stale input pin
+reports an error.
+
+In `[checks.tla]`, set `spec` and `config` to relative `.tla` and `.cfg`
+paths under the TOML directory and `spec_sha256`, `config_sha256` to their
+exact-byte hashes. `timeout` is 1–60 seconds per invocation, default 30; select
+at most two opted-in models per invocation of Refutal. The module name must
+match its filename. It may use the supported bundled mathematical modules
+Naturals, Integers, Reals, FiniteSets, Sequences and Bags, but must not depend
+on another local file, Java override or an I/O module. TLC must report full
+states and leave deadlock checking enabled. TLC options are fixed, not user
+command strings.
+
+```sh
+refutal list --config examples/tla/refutal.toml
+refutal run --config examples/tla/refutal.toml --check sample-pass --allow-tlc --strict
+refutal run --config examples/tla/refutal.toml --check sample-fail --allow-tlc \
+  --strict --witness tlc-witness.json
+refutal replay tlc-witness.json
+```
+
+Refutal only invokes TLC with `--allow-tlc`. It copies pinned bytes to
+disposable scratch, runs one worker with a JVM heap, time and captured output
+budget, disables TLC's execution statistics and does not forward ambient Java
+flags or application credentials. This is **not an OS sandbox**, and lexical
+preflight is not an independent TLA+ parser. Review the exact model, config,
+jar and local Java before opting in; use external isolation for untrusted
+inputs. No real target checkout is used or verified.
+
+A completed, nonempty exploration yields `proved` with scope
+`bounded_tlc_model`, the reported TLC version, input pins and time limit.
+That result applies to the configured finite model and its enabled checks,
+not arbitrary inputs or production code. A timeout is a skip with no proof.
+Invalid sources, environment errors and incomplete or inconsistent solver
+output are errors. Invariant/property, deadlock and liveness failures can
+produce the first failure witness; states contain an initial variable map
+and subsequent changed variables as opaque TLA+ value text. Liveness traces
+also retain a loop target or stutter marker. Replay validates the capture and
+reconstructs the deltas without TLC, spec files or executable code; it does
+not rerun the check or authenticate the original solver. Share only reviewed
+witness data. Native fixture tests run only if a reviewed local TLC jar is
+provided; the normal CI parser, outcomes and replay use synthetic transcripts.
