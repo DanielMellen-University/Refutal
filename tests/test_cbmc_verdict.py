@@ -29,3 +29,23 @@ class CbmcVerdictTests(unittest.TestCase):
             classify_cbmc(CbmcOutput("CBMC 6", "success", (prop("SUCCESS"),)), 10, 4)
         with self.assertRaisesRegex(InputError, "disagree"):
             classify_cbmc(CbmcOutput("CBMC 6", "failure", ()), 10, 4)
+
+    def test_real_assertion_is_not_hidden_by_an_unrelated_unwind_failure(self):
+        cutoff, real = prop("FAILURE", "other.unwind.0"), prop("FAILURE", "main.assertion.3")
+        for failures in ((cutoff, real), (real, cutoff)):
+            result = classify_cbmc(CbmcOutput("CBMC 6", "failure", failures), 10, 4)
+            self.assertEqual(result.status, "fail")
+            self.assertIs(result.failed, real)
+            self.assertIn("verification is incomplete", result.scope_note)
+        only_unwind = classify_cbmc(CbmcOutput("CBMC 6", "failure", (cutoff,)), 10, 4)
+        self.assertEqual(only_unwind.status, "skip")
+        self.assertIsNone(only_unwind.failed)
+
+    def test_a_successful_unwind_check_alone_is_not_a_model_proof(self):
+        unwind = prop("SUCCESS", "main.unwind.0")
+        no_properties = classify_cbmc(CbmcOutput("CBMC 6", "success", (unwind,)), 0, 4)
+        self.assertEqual(no_properties.status, "skip")
+        self.assertIn("beyond unwind checks", no_properties.reason)
+        proved = classify_cbmc(CbmcOutput("CBMC 6", "success", (unwind, prop("SUCCESS"))), 0, 4)
+        self.assertEqual(proved.status, "pass")
+        self.assertIn("verified 1 properties", proved.reason)

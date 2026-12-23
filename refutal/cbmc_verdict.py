@@ -11,6 +11,11 @@ class CbmcVerdict:
     status: str
     reason: str
     failed: CbmcProperty | None = None
+    scope_note: str | None = None
+
+
+def is_unwind_property(identifier: str, description: str) -> bool:
+    return "unwind" in identifier.split(".") or "unwinding assertion" in description.lower()
 
 
 def classify_cbmc(output: CbmcOutput, exit_code: int, unwind: int) -> CbmcVerdict:
@@ -23,14 +28,19 @@ def classify_cbmc(output: CbmcOutput, exit_code: int, unwind: int) -> CbmcVerdic
     failed = [prop for prop in output.properties if prop.status == "FAILURE"]
     if bool(failed) != (exit_code == 10):
         raise InputError("CBMC property results and verification verdict disagree")
-    if any("unwind" in prop.identifier.split(".") or "unwinding assertion" in prop.description.lower()
-           for prop in failed):
+    unwind_failed = any(is_unwind_property(prop.identifier, prop.description) for prop in failed)
+    failures = [prop for prop in failed if not is_unwind_property(prop.identifier, prop.description)]
+    if failures:
+        note = f"other execution paths reached unwind {unwind}, so verification is incomplete" if unwind_failed else None
+        return CbmcVerdict("fail", f"CBMC reported a counterexample at unwind {unwind}", failures[0], note)
+    if unwind_failed:
         return CbmcVerdict("skip", f"CBMC reached the configured unwind limit of {unwind}")
-    if failed:
-        return CbmcVerdict("fail", f"CBMC reported a counterexample at unwind {unwind}", failed[0])
     if any(prop.status in ("UNKNOWN", "NOT CHECKED") for prop in output.properties):
         return CbmcVerdict("skip", f"CBMC left properties unchecked at unwind {unwind}")
-    proved = sum(prop.status == "SUCCESS" for prop in output.properties)
+    proved = sum(
+        prop.status == "SUCCESS" and not is_unwind_property(prop.identifier, prop.description)
+        for prop in output.properties
+    )
     if not proved:
-        return CbmcVerdict("skip", "CBMC reported no successfully checked properties")
+        return CbmcVerdict("skip", "CBMC reported no successfully checked model properties beyond unwind checks")
     return CbmcVerdict("pass", f"CBMC verified {proved} properties at unwind {unwind}")
