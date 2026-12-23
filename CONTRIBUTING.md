@@ -25,3 +25,9 @@ under `tests/repo_fixtures`. CI requires CMake/CTest and Rust/Cargo. The Relic
 fixture uses a compiled host-protocol fixture in CI, not a full Relic
 interpreter; set `REFUTAL_TEST_REAL_RELIC=1` with a trusted real host on PATH to
 run that integration locally. Never run unrelated projects to test the runner.
+
+For RF-003, use only the small pinned C models in `examples/cbmc`. Native
+CBMC fixture tests run when a trusted CBMC 6.x is already on PATH and
+otherwise skip. Do not install a model checker during shared CI. The
+portable tests also cover the parser, process boundaries, and witness replay
+with synthetic JSON transcripts, independently of tool availability.
