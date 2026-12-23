@@ -4,6 +4,10 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
+
+from refutal.cli import _write_witness
+from refutal.jsonio import InputError
 
 from test_config import CONFIG
 
@@ -117,3 +121,40 @@ class CliTests(unittest.TestCase):
         self.assertEqual(portable.returncode, 0, portable.stderr)
         self.assertIn("step 1", portable.stdout)
         self.assertEqual(missing.returncode, 2)
+
+    def test_configured_witness_round_trips_the_json_integer_boundary(self):
+        template = CONFIG.replace(
+            'rule = "integer_range"\nminimum = 0\nmaximum = 3',
+            'rule = "equals"\nexpected = [{ nested = [INTEGER] }]',
+        )
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config = root / "refutal.toml"
+            trace = root / "trace.json"
+            witness = root / "witness.json"
+            trace.write_text('[{"size":0}]', encoding="utf-8")
+            config.write_text(template.replace("INTEGER", "-" + "9" * 100), encoding="utf-8")
+            result = invoke("run", "--config", config, "--witness", witness, "--strict", "--json")
+            self.assertEqual(result.returncode, 1, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["results"][0]["outcome"], "counterexample")
+            trace.unlink()
+            config.unlink()
+            replayed = invoke("replay", witness, "--json")
+            self.assertEqual(replayed.returncode, 0, replayed.stderr)
+            self.assertEqual(json.loads(replayed.stdout)["results"][0]["violation"]["step"], 0)
+
+            rejected = root / "rejected.json"
+            trace.write_text('[{"size":0}]', encoding="utf-8")
+            config.write_text(template.replace("INTEGER", "-" + "9" * 101), encoding="utf-8")
+            result = invoke("run", "--config", config, "--witness", rejected, "--strict")
+            self.assertEqual(result.returncode, 2, result.stdout)
+            self.assertIn("integer exceeds 100 digits", result.stderr)
+            self.assertFalse(rejected.exists())
+
+    def test_witness_larger_than_replay_reader_limit_is_not_saved(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "witness.json"
+            with patch("refutal.jsonio.MAX_DOCUMENT_BYTES", 16):
+                with self.assertRaisesRegex(InputError, "document exceeds 16 bytes"):
+                    _write_witness(path, {"states": [{"value": "large payload"}]})
+            self.assertFalse(path.exists())

@@ -7,7 +7,7 @@ import re
 import tomllib
 from typing import Any
 
-from .jsonio import InputError, read_document
+from .jsonio import InputError, decode_json, read_document
 from .manifest import Case, parse_manifest, parse_name
 
 _REPO = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]*/[A-Za-z0-9][A-Za-z0-9_.-]*")
@@ -60,9 +60,9 @@ def read_config(path: Path) -> tuple[ConfiguredCheck, ...]:
     data = read_document(path)
     try:
         config = tomllib.loads(data.decode("utf-8"))
-        # Reject TOML-specific types such as datetime and non-finite values before
-        # they can leak into reports or an otherwise replayable JSON witness.
-        json.dumps(config, allow_nan=False)
-        return parse_config(config)
+        # Configured values can enter a JSON witness. Enforce the same limits
+        # as replay, including integer digits inside nested rule parameters.
+        normalized = json.dumps(config, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+        return parse_config(decode_json(normalized.encode("utf-8")))
     except (ValueError, TypeError, RecursionError) as exc:
         raise InputError(f"{path}: {exc}") from exc

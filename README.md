@@ -31,7 +31,9 @@ a local name and `repo = "owner/name"`, and `[[checks]]` tables referencing
 those target names. The `trace` adapter takes a local relative JSON path
 and `[[checks.rules]]` tables. Run selected checks with repeatable
 `--check NAME` flags. Target repository names are labels, not checkout
-instructions.
+instructions. The TOML input and its normalized JSON representation are
+both bounded to 8 MiB. Rule values (including nested ones) must be
+JSON-compatible, with at most 100 digits per integer.
 
 `run --json` prints a versioned result object; `--output` saves the same
 object to a new file. Each result has the check name, target, outcome,
@@ -46,6 +48,7 @@ into a proof.
 `report` groups saved results by target. `explain` reports the first
 violation from a saved result or a replay witness. Only the first failing
 check is written to `--witness`; neither output flag overwrites files.
+If a generated witness is too large for the replay reader, it isn't saved.
 
 ## Trace and direct JSON manifest v1
 

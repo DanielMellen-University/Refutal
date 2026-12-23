@@ -7,7 +7,7 @@ import sys
 
 from .config import read_config
 from .evidence import findings_json, read_findings, run_config
-from .jsonio import InputError, MAX_DOCUMENT_BYTES, load_json
+from .jsonio import InputError, MAX_DOCUMENT_BYTES, decode_json, load_json
 from .report import explain_finding, render_json, render_text, summarize_findings
 from .suite import run_manifest
 from .witness import replay
@@ -70,9 +70,11 @@ def main(argv: list[str] | None = None) -> int:
 
 
 def _write_witness(path: Path, value: dict) -> None:
-    payload = (json.dumps(value, sort_keys=True, separators=(",", ":")) + "\n").encode("utf-8")
-    if len(payload) > MAX_DOCUMENT_BYTES:
-        raise InputError("witness is too large to replay")
+    try:
+        payload = (json.dumps(value, sort_keys=True, allow_nan=False, separators=(",", ":")) + "\n").encode("utf-8")
+        decode_json(payload)
+    except (ValueError, RecursionError) as exc:
+        raise InputError(f"witness cannot be replayed: {exc}") from exc
     with path.open("xb") as target:
         target.write(payload)
 

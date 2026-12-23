@@ -53,12 +53,19 @@ def read_document(path: Path) -> bytes:
 def load_json(path: Path) -> Any:
     data = read_document(path)
     try:
-        return json.loads(
-            data.decode("utf-8"),
-            object_pairs_hook=_no_duplicate_keys,
-            parse_constant=_nonfinite,
-            parse_float=_finite_float,
-            parse_int=_bounded_int,
-        )
+        return decode_json(data)
     except (OSError, ValueError, RecursionError) as exc:
         raise InputError(f"{path}: {exc}") from exc
+
+
+def decode_json(data: bytes) -> Any:
+    """Enforce the portable JSON reader's limits on a complete document."""
+    if len(data) > MAX_DOCUMENT_BYTES:
+        raise InputError(f"document exceeds {MAX_DOCUMENT_BYTES} bytes")
+    return json.loads(
+        data.decode("utf-8"),
+        object_pairs_hook=_no_duplicate_keys,
+        parse_constant=_nonfinite,
+        parse_float=_finite_float,
+        parse_int=_bounded_int,
+    )
