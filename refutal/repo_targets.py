@@ -23,6 +23,19 @@ def cmake_recipe(language: Language, markers: tuple[str, ...], *options: str) ->
     )
 
 
+CARGO = ToolSpec("cargo", "install Rust and Cargo (https://rustup.rs/)")
+
+
+def cargo_recipe() -> Recipe:
+    options = ("--manifest-path", "src/Cargo.toml", "--target-dir", "build/cargo", "--locked", "--offline")
+    return Recipe(
+        Language.RUST,
+        ("Cargo.toml", "Cargo.lock", "src"),
+        (Command(CARGO, ("build", *options)),),
+        (Command(CARGO, ("test", *options)),),
+    )
+
+
 @dataclass(frozen=True)
 class Target:
     key: str
@@ -33,6 +46,9 @@ class Target:
 _TARGETS = (
     Target("relic", "DanielMellen-University/Relic", cmake_recipe(Language.C, ("runtime/c",))),
     Target("wiretap", "DanielMellen-University/Wiretap", cmake_recipe(Language.C, ("src",))),
+    Target("bedrock", "DanielMellen-University/Bedrock", cargo_recipe()),
+    Target("ballot", "DanielMellen-University/Ballot", cargo_recipe()),
+    Target("silicon", "DanielMellen-University/Silicon", cargo_recipe()),
 )
 
 
