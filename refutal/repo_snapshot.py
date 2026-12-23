@@ -1,7 +1,8 @@
 """Bounded, read-only inventory for explicitly selected source trees."""
 
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
+import hashlib
 import os
 from pathlib import Path, PureWindowsPath
 import stat
@@ -101,3 +102,50 @@ def read_entry(root: Path, entry: Entry) -> Iterator[BinaryIO]:
                 raise InputError(f"source changed during read: {entry.relative!r}")
     except OSError as exc:
         raise InputError(f"source read failed for {entry.relative!r}: {exc.strerror or type(exc).__name__}") from exc
+
+
+@dataclass(frozen=True)
+class Pin:
+    sha256: str
+    files: int
+    bytes: int
+
+
+def pin_tree(root: Path, copy_to: Path | None = None) -> Pin:
+    """Hash exactly the portable tree the adapter will see, optionally copying it."""
+    commands_hash = hashlib.sha256(b"REFUTAL-SOURCE-v1\x00")
+    count = total = 0
+    for entry in inventory(root):
+        name = entry.relative.encode("utf-8")
+        commands_hash.update(len(name).to_bytes(4, "big"))
+        commands_hash.update(name)
+        destination = copy_to.joinpath(*safe_parts(entry.relative)) if copy_to is not None else None
+        if entry.directory:
+            commands_hash.update(b"D")
+            if destination is not None:
+                destination.mkdir()
+            continue
+        size = entry.info.st_size
+        executable = bool(entry.info.st_mode & stat.S_IXUSR)
+        commands_hash.update(b"X" if executable else b"F")
+        commands_hash.update(size.to_bytes(8, "big"))
+        count += 1
+        total += size
+        with (
+            read_entry(root, entry) as original,
+            destination.open("xb") if destination is not None else nullcontext() as copy,
+        ):
+            remaining = size
+            while remaining:
+                block = original.read(min(remaining, 1024 * 1024))
+                if not block:
+                    raise InputError(f"source was truncated: {entry.relative!r}")
+                remaining -= len(block)
+                commands_hash.update(block)
+                if copy is not None:
+                    copy.write(block)
+            if original.read(1):
+                raise InputError(f"source grew while reading: {entry.relative!r}")
+        if destination is not None and executable:
+            destination.chmod(0o700)
+    return Pin(commands_hash.hexdigest(), count, total)

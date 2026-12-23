@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from refutal.jsonio import InputError
-from refutal.repo_snapshot import inventory, read_entry
+from refutal.repo_snapshot import inventory, pin_tree, read_entry
 
 
 class InventoryTests(unittest.TestCase):
@@ -58,3 +58,24 @@ class InventoryTests(unittest.TestCase):
             with self.assertRaisesRegex(InputError, "changed during snapshot"):
                 with read_entry(root, entry):
                     self.fail("a changed source reached the reader")
+
+
+    def test_pin_matches_private_copy_and_detects_content_or_path_change(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp)
+            src, dst = root / "src", root / "dst"
+            src.mkdir()
+            dst.mkdir()
+            (src / "values").mkdir()
+            sample = src / "values" / "seed.txt"
+            sample.write_bytes(b"fixed")
+            first = pin_tree(src, dst)
+            self.assertEqual(first, pin_tree(dst))
+            self.assertEqual(first.files, 1)
+            self.assertEqual(first.bytes, 5)
+            self.assertEqual((dst / "values" / "seed.txt").read_bytes(), b"fixed")
+            sample.write_bytes(b"other")
+            self.assertNotEqual(first.sha256, pin_tree(src).sha256)
+            sample.write_bytes(b"fixed")
+            sample.rename(sample.with_name("renamed.txt"))
+            self.assertNotEqual(first.sha256, pin_tree(src).sha256)
