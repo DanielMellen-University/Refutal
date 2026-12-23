@@ -5,7 +5,7 @@
 - **RF-003**: Opt-in CBMC bounded C model checks and replayable counterexamples (done, #3).
 - **RF-004**: Opt-in Kani bounded Rust proofs and concrete replay-test generation (done, #4).
 - **RF-005**: Fuzzing adapter for functional properties and synthetic replay fixtures.
-- **RF-006**: TLA+ temporal logic adapter.
+- **RF-006**: Opt-in TLC checks for reviewed finite TLA+ models and state-delta evidence (done, #5).
 - **RF-007**: Plain-English step-by-step counterexample explainer.
 - **RF-008**: Warn-only PR check mode and GitHub Actions workflow template.
 - **RF-009**: Terminal report and local read-only web dashboard.
