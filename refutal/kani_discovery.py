@@ -8,6 +8,25 @@ MAX_HARNESSES = 8
 _MARKER = ("#", "[", "kani", "::", "proof", "]")
 _OPEN = {"{": "}", "(": ")", "[": "]"}
 _CLOSE = frozenset(_OPEN.values())
+_FILE_MACROS = frozenset(("include", "include_str", "include_bytes", "env", "option_env"))
+
+
+def _reject_out_of_scope(tokens: tuple[str, ...], i: int) -> None:
+    if tokens[i] in _FILE_MACROS and tokens[i + 1:i + 2] == ("!",):
+        raise InputError("Rust models cannot read other files or ambient environment through macros")
+    if tokens[i:i + 2] == ("extern", "crate") or (
+        tokens[i] == "mod" and tokens[i + 2:i + 3] == (";",)
+    ):
+        raise InputError("Rust models cannot import crates or external modules")
+    if tokens[i:i + 3] == ("#", "!", "["):
+        raise InputError("crate-wide Rust attributes are not supported in the standalone model")
+    if tokens[i:i + 2] != ("#", "["):
+        return
+    attribute = tokens[i + 2:i + 3]
+    if attribute and attribute[0] in ("cfg_attr", "path", "link", "should_panic"):
+        raise InputError("Rust model uses an unsupported path, link, or verification-changing attribute")
+    if tokens[i + 2:i + 4] == ("kani", "::") and tokens[i:i + len(_MARKER)] != _MARKER:
+        raise InputError("only #[kani::proof] is supported; solver, stubs and bounds are not source-configurable")
 
 
 def discover_harnesses(source: str) -> tuple[str, ...]:
@@ -15,6 +34,7 @@ def discover_harnesses(source: str) -> tuple[str, ...]:
     required: list[str] = []
     found: list[str] = []
     for i, token in enumerate(tokens):
+        _reject_out_of_scope(tokens, i)
         if tokens[i:i + len(_MARKER)] == _MARKER:
             if required:
                 raise InputError("Kani proof harness must be a top-level Rust function")

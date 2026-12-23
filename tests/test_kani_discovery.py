@@ -31,3 +31,15 @@ class KaniDiscoveryTests(unittest.TestCase):
         source = "\n".join(f"#[kani::proof] fn test_{i}() {{}}" for i in range(9))
         with self.assertRaisesRegex(InputError, "at most 8"):
             discover_harnesses(source)
+
+    def test_rejects_file_macros_external_modules_and_solver_or_flag_attributes(self):
+        for extra in (
+            'mod external;', 'extern crate external;', '#![feature(rustc_attrs)]',
+            '#[path = "outside.rs"] mod outside {}', '#[kani::solver(path = "program")] fn other() {}',
+            '#[cfg_attr(kani, kani::solver(path = "program"))] fn other() {}',
+            '#[kani::unwind(99)] fn other() {}', '#[should_panic] fn other() {}',
+            'const SECRET: &str = include_str!("/private/path");',
+            'const SECRET: Option<&str> = option_env!("PRIVATE_VALUE");',
+        ):
+            with self.subTest(extra=extra), self.assertRaises(InputError):
+                discover_harnesses(extra + " #[kani::proof] fn check() {}")
