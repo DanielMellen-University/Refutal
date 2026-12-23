@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 MAX_DOCUMENT_BYTES = 8 * 1024 * 1024
+MAX_INTEGER_DIGITS = 100
 
 
 class InputError(ValueError):
@@ -30,8 +31,16 @@ def _finite_float(value: str) -> float:
     return parsed if math.isfinite(parsed) else _nonfinite(value)
 
 
+def _bounded_int(value: str) -> int:
+    if len(value.lstrip("-")) > MAX_INTEGER_DIGITS:
+        raise InputError(f"integer exceeds {MAX_INTEGER_DIGITS} digits")
+    return int(value)
+
+
 def load_json(path: Path) -> Any:
     try:
+        if not path.is_file():
+            raise InputError("expected a regular file")
         with path.open("rb") as source:
             data = source.read(MAX_DOCUMENT_BYTES + 1)
         if len(data) > MAX_DOCUMENT_BYTES:
@@ -41,6 +50,7 @@ def load_json(path: Path) -> Any:
             object_pairs_hook=_no_duplicate_keys,
             parse_constant=_nonfinite,
             parse_float=_finite_float,
+            parse_int=_bounded_int,
         )
     except (OSError, ValueError, RecursionError) as exc:
         raise InputError(f"{path}: {exc}") from exc

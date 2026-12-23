@@ -15,3 +15,7 @@ class TraceTests(unittest.TestCase):
                     parse_states(invalid)
         with self.assertRaisesRegex(InputError, "step 1"):
             parse_states([{}, None])
+
+    def test_excess_states_rejected(self):
+        with self.assertRaisesRegex(InputError, "exceeds 10000 states"):
+            parse_states([{}] * 10_001)
