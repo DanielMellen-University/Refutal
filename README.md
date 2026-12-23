@@ -81,6 +81,61 @@ inconsistent witness returns 2. `--witness` writes only the first failing
 case to a new file and will not overwrite an existing file. A witness may
 contain state data, so share only fixtures you are authorized to disclose.
 
+
+## Local repository adapters
+
+`refutal repo list` shows the seven curated targets: Relic and Wiretap (C),
+Bedrock, Ballot and Silicon (Rust), MONOLITH (C++), and M0N0LITH-2 (Relic).
+The recipes use CMake/CTest or locked, offline Cargo. M0N0LITH-2 requires a
+trusted Relic host, built from that checkout's pinned version, on PATH. Its
+path is passed explicitly to CMake and omitted from the displayed arguments.
+
+MONOLITH's stock build downloads a header even for its headless suite. It is
+available for read-only planning, but checks report `skipped` until a reviewed
+offline recipe is available. CI exercises the C++ contract on a synthetic,
+dependency-free project. Ballot's optional Git dependency can be unavailable
+to a fresh private Cargo home even under `--offline`; in that case the
+adapter reports a build-stage error and does not fetch the dependency. On
+Windows use a Visual Studio developer command prompt for C/C++ and MSVC Rust
+builds so the Microsoft compiler, linker, SDK and NMake tools are available.
+
+```sh
+refutal repo plan wiretap --workspace /path/to/local/projects --path Wiretap
+# Review the checkout and build instructions before supplying the printed pin.
+refutal repo check wiretap --workspace /path/to/local/projects --path Wiretap \
+  --approve-sha256 "$REVIEWED_SHA256" --json
+```
+
+Use a workspace that is a real local directory, and a normalized relative
+path using forward slashes (or omit `--path` to use the workspace itself).
+Planning reads the named checkout, verifies source markers, prints the
+declared argument vectors, and hashes the source bytes and path layout. It
+does not start a tool. The approval hash is for that inspected checkout;
+recompute it after a deliberate source change. Without a pin or with missing
+tools, `check` reports `skipped` and does not start a command. A stale pin
+reports an error. Missing tools include an installation hint; Refutal does not
+fetch or install tools or dependencies.
+
+An approved check copies the pinned tree into disposable scratch outside the
+checkout. The adapter executes only its fixed argument vectors in that copy,
+with private home/temp directories and without inherited application tokens.
+It will not clone, push, or update a target repository. Hidden metadata,
+private-key file types, and common generated directories aren't copied. The
+snapshot rejects visible links and nonregular entries and bounds traversal and
+bytes. This is **not a sandbox**: build and test definitions can execute code
+with your permissions. Pin only a trusted, reviewed checkout and use external
+isolation for anything less trusted. Offline Cargo does not make arbitrary
+build scripts safe; dependencies must already be usable without a download.
+
+Results are `passed`, `skipped`, `failed` (ordinary repo tests failed), or
+`error`, with exit codes 0, 0, 1 and 2 respectively. A passing result is not a
+verification proof. `--json` includes each bounded command output and any
+declared bounded artifacts collected from scratch, such as CTest's log.
+Known tool paths and the scratch path are redacted; artifact sizes and hashes
+refer to the original bytes. Share reports only after reviewing their contents. The default limit is 120
+seconds per command; use `--timeout` to set 1–600 seconds. The existing trace
+commands do not invoke repository adapters and still work without compilers.
+
 ## Development
 
 ```sh

@@ -17,3 +17,11 @@ CI also runs Ruff on both platforms. To match its lint step locally:
 python -m pip install ruff==0.11.13
 python -m ruff check .
 ```
+
+
+For local repository adapters, keep tool arguments declared in code, keep
+inspection read-only, and exercise real build/run stages with the tiny projects
+under `tests/repo_fixtures`. CI requires CMake/CTest and Rust/Cargo. The Relic
+fixture uses a compiled host-protocol fixture in CI, not a full Relic
+interpreter; set `REFUTAL_TEST_REAL_RELIC=1` with a trusted real host on PATH to
+run that integration locally. Never run unrelated projects to test the runner.

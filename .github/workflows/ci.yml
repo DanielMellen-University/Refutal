@@ -11,6 +11,8 @@ jobs:
   test:
     name: Test (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
+    env:
+      REFUTAL_REQUIRE_NATIVE_FIXTURES: "1"
     strategy:
       fail-fast: false
       matrix:
@@ -25,7 +27,28 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install ruff==0.11.13
       - run: python -m ruff check .
-      - run: python -m unittest discover -s tests -v
+      - name: Verify native fixture toolchains
+        run: |
+          cmake --version
+          ctest --version
+          cargo --version
+          rustc --version
+      - name: Run tests on Linux
+        if: runner.os == 'Linux'
+        run: python -m unittest discover -s tests -v
+      - name: Run tests with Microsoft native tools on Windows
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          for /f "usebackq delims=" %%I in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VS_INSTANCE=%%I"
+          if not defined VS_INSTANCE exit /b 1
+          call "%VS_INSTANCE%\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 || exit /b 1
+          where cl.exe || exit /b 1
+          where link.exe || exit /b 1
+          where nmake.exe || exit /b 1
+          python -m unittest discover -s tests -v
+      - run: python -m refutal repo list --json
+      - run: python -m refutal repo plan wiretap --workspace tests/repo_fixtures/c --json
       - run: python -m refutal list --json
       - run: python -m refutal run --check queue-safe --strict --output ci-report.json
       - run: python -m refutal report ci-report.json
