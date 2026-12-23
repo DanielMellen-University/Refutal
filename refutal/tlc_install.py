@@ -2,8 +2,8 @@
 
 from dataclasses import dataclass
 from hashlib import sha256
+import os
 from pathlib import Path
-from shutil import which
 import stat
 from typing import Mapping
 
@@ -49,6 +49,24 @@ def _read_jar(selected: Path, digest: str) -> bytes | None:
     return data
 
 
+def _find_java(search_path: str, root: Path) -> Path | None:
+    # shutil.which can insert the current directory on Windows 3.11 and
+    # can honor PATHEXT script extensions. Accept a native binary only from
+    # the selected absolute PATH directories, not a model-local executable.
+    filename = "java.exe" if os.name == "nt" else "java"
+    for entry in filter(None, search_path.split(os.pathsep)):
+        path = Path(entry) / filename
+        try:
+            selected = path.resolve(strict=True)
+        except (OSError, RuntimeError):
+            continue
+        if selected.is_relative_to(root):
+            raise InputError("TLC requires an installed Java executable outside the model directory")
+        if selected.is_file() and os.access(selected, os.X_OK):
+            return selected
+    return None
+
+
 def find_tlc(root: Path, inherited: Mapping[str, str]) -> InstalledTlc | None:
     path, raw_digest = inherited.get(JAR_PATH), inherited.get(JAR_PIN)
     if not path and not raw_digest:
@@ -57,14 +75,9 @@ def find_tlc(root: Path, inherited: Mapping[str, str]) -> InstalledTlc | None:
         raise InputError(f"set both {JAR_PATH} and {JAR_PIN}, or neither")
     digest = sha256_pin(raw_digest, JAR_PIN)
     search_path = external_search_path(inherited.get("PATH", ""), root)
-    if not search_path:
+    java = _find_java(search_path, root)
+    if java is None:
         return None
-    java_path = which("java", path=search_path)
-    if java_path is None:
-        return None
-    java = Path(java_path).resolve(strict=True)
-    if java.is_relative_to(root) or not java.is_file():
-        raise InputError("TLC requires an installed Java executable outside the model directory")
     data = _read_jar(Path(path), digest)
     if data is None:
         return None
