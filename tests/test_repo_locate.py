@@ -14,6 +14,7 @@ class LocateTests(unittest.TestCase):
             source = Path(temp)
             (source / "src").mkdir()
             (source / "CMakeLists.txt").touch()
+            (source / "src" / "main.c").touch()
             recipe = get_target("wiretap").recipe
             self.assertEqual(detect(recipe, source), Language.C)
             self.assertEqual(locate(recipe, source), ("CMakeLists.txt", "src"))
@@ -27,3 +28,13 @@ class LocateTests(unittest.TestCase):
             (source / "Cargo.toml").mkdir()
             with self.assertRaisesRegex(InputError, "wrong type"):
                 locate(recipe, source)
+
+
+    def test_generic_cmake_markers_do_not_misclassify_c_as_cpp(self):
+        with TemporaryDirectory() as temp:
+            source = Path(temp)
+            (source / "src").mkdir()
+            (source / "CMakeLists.txt").touch()
+            (source / "src" / "main.c").touch()
+            with self.assertRaisesRegex(InputError, r"no visible C\+\+ source"):
+                detect(get_target("monolith").recipe, source)
