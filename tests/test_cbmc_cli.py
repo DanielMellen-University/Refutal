@@ -20,3 +20,50 @@ class CbmcCliTests(unittest.TestCase):
             self.assertEqual(explained.returncode, 0, explained.stderr)
             self.assertIn("harness.c:7", explained.stdout)
             self.assertIn("step 2", explained.stdout)
+
+    def test_configured_cli_can_skip_or_save_and_replay_normalized_solver_results(self):
+        from contextlib import redirect_stdout
+        from io import StringIO
+        from unittest.mock import patch
+
+        from refutal.cli import main
+        from refutal.repo_process import ProcessResult
+        from test_cbmc_fixtures import CONFIG
+        from test_cbmc_output import PROPERTY_ROW, transcript
+        from test_cbmc_trace import TRACE
+
+        solver_doc = transcript([{**PROPERTY_ROW, "status": "FAILURE", "trace": TRACE}], "failure")
+        args = ["run", "--config", str(CONFIG), "--check", "sample-fail", "--strict", "--json"]
+        with TemporaryDirectory() as directory:
+            witness = Path(directory) / "counterexample.json"
+            report = Path(directory) / "report.json"
+            args.extend(["--witness", str(witness), "--output", str(report)])
+            with patch("refutal.cbmc_run.find_cbmc", return_value=None), patch("refutal.cbmc_run.invoke_cbmc") as run:
+                sink = StringIO()
+                with redirect_stdout(sink):
+                    self.assertEqual(main(args + ["--allow-cbmc"]), 0)
+                self.assertIn("missing tool", json.loads(sink.getvalue())["results"][0]["reason"])
+                self.assertFalse(witness.exists())
+                run.assert_not_called()
+            report.unlink()
+            with patch("refutal.cbmc_run.find_cbmc", return_value=Path("/tools/cbmc")), patch(
+                "refutal.cbmc_run.invoke_cbmc", return_value=ProcessResult((), 10, None, solver_doc),
+            ) as run:
+                sink = StringIO()
+                with redirect_stdout(sink):
+                    self.assertEqual(main(args), 0)
+                self.assertIn("--allow-cbmc", json.loads(sink.getvalue())["results"][0]["reason"])
+                self.assertFalse(witness.exists())
+                run.assert_not_called()
+                report.unlink()
+                sink = StringIO()
+                with redirect_stdout(sink):
+                    self.assertEqual(main(args + ["--allow-cbmc"]), 1)
+                run.assert_called_once()
+            decoded = json.loads(sink.getvalue())
+            self.assertEqual(json.loads(report.read_text(encoding="utf-8")), decoded)
+            self.assertEqual(decoded["results"][0]["outcome"], "counterexample")
+            replayed = invoke("replay", witness, "--json")
+            self.assertEqual(replayed.returncode, 0, replayed.stderr)
+            self.assertEqual(json.loads(replayed.stdout)["results"][0]["violation"],
+                             decoded["results"][0]["counterexample"])
