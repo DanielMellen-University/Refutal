@@ -99,7 +99,20 @@ def _stop(process: subprocess.Popen) -> None:
         except ProcessLookupError:
             pass
     elif process.poll() is None:
-        process.kill()
+        # Windows builders frequently need MSBuild descendants. The system
+        # taskkill executable is not discovered in user/target PATH.
+        system = os.environ.get("SystemRoot") or os.environ.get("SYSTEMROOT")
+        if system and Path(system).is_absolute():
+            taskkill = Path(system) / "System32" / "taskkill.exe"
+            try:
+                subprocess.run(
+                    (str(taskkill), "/PID", str(process.pid), "/T", "/F"), stdin=subprocess.DEVNULL,
+                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5, check=False,
+                )
+            except (OSError, subprocess.TimeoutExpired):
+                pass
+        if process.poll() is None:
+            process.kill()
 
 
 def execute(
@@ -116,12 +129,13 @@ def execute(
             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=(os.name == "posix"),
         ) as process:
             assert process.stdout is not None
+            descriptor = process.stdout.fileno()
             data = bytearray()
             overflow, read_error, done = Event(), Event(), Event()
 
             def drain() -> None:
                 try:
-                    while block := process.stdout.read1(8192):
+                    while block := os.read(descriptor, 8192):
                         remaining = MAX_OUTPUT_BYTES - len(data)
                         data.extend(block[:remaining])
                         if len(block) > remaining:
