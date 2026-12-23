@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import sys
 
+from .advisory import RunMode, completed_exit
 from .config import read_config
 from .evidence import findings_json, read_findings, run_config
 from .jsonio import InputError, MAX_DOCUMENT_BYTES, decode_json, load_json
@@ -118,9 +119,7 @@ def _configured_command(args: argparse.Namespace) -> int:
         if args.witness is not None and witness is not None:
             _write_witness(args.witness, witness)
         print(report if args.json else summarize_findings(findings))
-        if any(item.outcome == "error" for item in findings):
-            return 2
-        return int(args.strict and any(item.outcome == "counterexample" for item in findings))
+        return completed_exit(findings, RunMode.STRICT if args.strict else RunMode.NORMAL)
 
     raw = load_json(args.file)
     if args.command == "explain" and isinstance(raw, dict) and "case" in raw:
