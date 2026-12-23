@@ -15,6 +15,8 @@ from .kani_discovery import MAX_HARNESSES
 from .kani_run import KaniRecord, run_kani
 from .runner import Result, Violation
 from .suite import run_case
+from .tlc_run import run_tlc
+from .tlc_witness import build_tlc_witness
 
 OUTCOMES = ("proved", "counterexample", "error", "skipped")
 _STATUS = {"pass": "proved", "fail": "counterexample", "error": "error", "skip": "skipped", "unavailable": "skipped"}
@@ -41,6 +43,7 @@ def run_config(
     collect_witness: bool = False,
     allow_cbmc: bool = False,
     allow_kani: bool = False,
+    allow_tlc: bool = False,
 ) -> tuple[list[Finding], dict | None]:
     if selected:
         unknown = set(selected) - {entry.case.name for entry in checks}
@@ -52,6 +55,8 @@ def run_config(
     if enabled_kani > 2 or len(active) + enabled_kani * (MAX_HARNESSES - 1) > 256:
         raise InputError("select fewer configured checks: a run allows two Kani models and up to 256 result rows")
 
+    if sum(1 for entry in active if allow_tlc and entry.tla is not None and entry.case.skip is None) > 2:
+        raise InputError("select fewer configured checks: a run allows two TLC models")
     findings = []
     witness = None
     for entry in active:
@@ -89,6 +94,21 @@ def run_config(
                 if program is not None:
                     scope = "bounded_cbmc"
                     versions["cbmc"] = program
+        elif entry.tla is not None and entry.case.skip is None:
+            if not allow_tlc:
+                result, captured = Result(entry.case.name, "skip", reason="TLC needs explicit --allow-tlc"), None
+            else:
+                record = run_tlc(path, entry.case.name, entry.tla, os.environ)
+                result, captured = record.result, None
+                if record.program is not None:
+                    scope = "bounded_tlc_model"
+                    versions["tlc"] = record.program
+                    scope_note = (
+                        f"reviewed spec SHA-256 {entry.tla.spec_sha256}; config SHA-256 {entry.tla.config_sha256}; "
+                        f"TLC jar SHA-256 {record.jar_sha256}; time limit {entry.tla.options.timeout}s"
+                    )
+                if capture and record.failure is not None:
+                    captured = build_tlc_witness(entry.tla, record)
         else:
             result, captured = run_case(path, entry.case, collect_witness=capture)
             if entry.case.adapter == "trace" and result.status not in ("skip", "unavailable"):
@@ -98,7 +118,7 @@ def run_config(
             result.name, entry.target, _STATUS[result.status], duration, versions,
             scope,
             result.inspected_steps, result.violation,
-            f"{result.reason}; {scope_note}" if scope_note is not None else result.reason,
+            "; ".join(str(x) for x in (result.reason, scope_note) if x is not None) or None,
         ))
         if captured is not None:
             witness = captured

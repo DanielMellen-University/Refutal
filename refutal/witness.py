@@ -10,6 +10,7 @@ from .kani_witness import replay_kani
 from .manifest import parse_checks, parse_name
 from .runner import Result, evaluate
 from .trace import State, parse_states
+from .tlc_witness import replay_tlc
 
 
 def build_witness(result: Result, checks: tuple[Invariant, ...], states: list[State]) -> dict:
@@ -29,6 +30,8 @@ def replay(raw: Any) -> Result:
         return replay_cbmc(raw)
     if isinstance(raw, dict) and raw.get("kind") == "kani":
         return replay_kani(raw)[0]
+    if isinstance(raw, dict) and raw.get("kind") == "tlc":
+        return replay_tlc(raw)
     if not isinstance(raw, dict) or set(raw) != {"version", "case", "checks", "states", "violation"}:
         raise InputError("invalid witness object")
     if type(raw["version"]) is not int or raw["version"] != 1:

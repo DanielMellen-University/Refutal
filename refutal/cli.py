@@ -36,6 +36,7 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--strict", action="store_true", help="exit 1 for a counterexample")
     run.add_argument("--allow-cbmc", action="store_true", help="run the installed checker on reviewed pinned C models")
     run.add_argument("--allow-kani", action="store_true", help="run preinstalled Kani on reviewed pinned Rust models")
+    run.add_argument("--allow-tlc", action="store_true", help="run preinstalled TLC on reviewed pinned TLA+ models")
 
     listing = commands.add_parser("list", help="list configured checks without running them")
     listing.add_argument("--config", type=Path, default=Path("refutal.toml"))
@@ -109,7 +110,7 @@ def _configured_command(args: argparse.Namespace) -> int:
 
         findings, witness = run_config(
             args.config, checks, selected=args.check, collect_witness=args.witness is not None, allow_cbmc=args.allow_cbmc,
-            allow_kani=args.allow_kani,
+            allow_kani=args.allow_kani, allow_tlc=args.allow_tlc,
         )
         report = findings_json(findings)
         if args.output is not None:

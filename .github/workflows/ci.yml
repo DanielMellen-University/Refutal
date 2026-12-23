@@ -59,6 +59,16 @@ jobs:
           python -m refutal list --config examples/kani/refutal.toml --json
           python -m refutal run --config examples/kani/refutal.toml --strict --output kani-opt-in.json
           python -m refutal report kani-opt-in.json
+      - name: Smoke-check the configured TLC opt-in boundary
+        env:
+          REFUTAL_TLC_JAR: ""
+          REFUTAL_TLC_JAR_SHA256: ""
+        run: |
+          python -m refutal list --config examples/tla/refutal.toml --json
+          python -m refutal run --config examples/tla/refutal.toml --strict --output tlc-default.json
+          python -m refutal run --config examples/tla/refutal.toml --allow-tlc --strict --output tlc-unavailable.json
+          python -m refutal report tlc-default.json
+          python -m refutal report tlc-unavailable.json
       - run: python -m refutal list --json
       - run: python -m refutal run --check queue-safe --strict --output ci-report.json
       - run: python -m refutal report ci-report.json
