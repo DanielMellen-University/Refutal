@@ -2,11 +2,13 @@
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Mapping
 
-from .repo_adapter import Language
+from .repo_adapter import Command, Language
+from .repo_artifacts import Artifact, collect
 from .repo_locate import detect, locate
 from .repo_paths import local_target
-from .repo_process import external_search_path
+from .repo_process import ProcessResult, execute, external_search_path
 from .repo_snapshot import Pin, pin_tree
 from .repo_targets import Target
 from .repo_tools import resolve_tool
@@ -51,3 +53,52 @@ def preflight(target: Target, source: Path, path: str) -> tuple[dict[str, Path],
         else:
             missing.append(requirement.unavailable())
     return paths, tuple(missing)
+
+
+@dataclass(frozen=True)
+class Stage:
+    stage: str
+    step: int
+    tool: str
+    args: tuple[str, ...]
+    exit_code: int | None
+    diagnostic: str | None
+    output: str
+
+
+class LocalAdapter:
+    """Stock language adapter; new checkers can provide the same stage methods."""
+
+    def __init__(self, target: Target) -> None:
+        self.target = target
+
+    def detect(self, source: Path) -> Language:
+        return detect(self.target.recipe, source)
+
+    def locate(self, source: Path) -> tuple[str, ...]:
+        return locate(self.target.recipe, source)
+
+    def build(self, job: Path, tools: dict[str, Path], env: Mapping[str, str], timeout: float) -> tuple[Stage, ...]:
+        return self._steps("build", self.target.recipe.build, job, tools, env, timeout)
+
+    def run(self, job: Path, tools: dict[str, Path], env: Mapping[str, str], timeout: float) -> tuple[Stage, ...]:
+        return self._steps("run", self.target.recipe.run, job, tools, env, timeout)
+
+    def collect(self, job: Path) -> tuple[Artifact, ...]:
+        return collect(job, self.target.recipe.artifacts)
+
+    @staticmethod
+    def _steps(
+        stage: str, commands: tuple[Command, ...], job: Path,
+        tools: dict[str, Path], env: Mapping[str, str], timeout: float,
+    ) -> tuple[Stage, ...]:
+        results = []
+        for index, command in enumerate(commands, start=1):
+            path = tools[command.tool.name]
+            result: ProcessResult = execute((str(path), *command.args), job, env, timeout)
+            # Keep the result shareable by not embedding the host tool path.
+            results.append(Stage(stage, index, command.tool.name, command.args, result.exit_code, result.message,
+                                 result.output))
+            if result.exit_code != 0 or result.message is not None:
+                break
+        return tuple(results)
