@@ -9,5 +9,8 @@ description = "A local verification harness with replayable counterexamples"
 readme = "README.md"
 requires-python = ">=3.10"
 
+[project.scripts]
+refutal = "refutal.cli:main"
+
 [tool.setuptools.packages.find]
 include = ["refutal*"]

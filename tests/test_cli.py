@@ -1,0 +1,47 @@
+import json
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+
+
+def invoke(*args):
+    return subprocess.run([sys.executable, "-m", "refutal", *map(str, args)], capture_output=True, text=True, check=False)
+
+
+def failing_manifest(root):
+    manifest = root / "manifest.json"
+    (root / "state.json").write_text('[{"size": 1}, {"size": 4}]', encoding="utf-8")
+    manifest.write_text(json.dumps({
+        "version": 1,
+        "cases": [{"name": "queue", "adapter": "trace", "trace": "state.json", "checks": [
+            {"name": "capacity", "rule": "integer_range", "field": "size", "minimum": 0, "maximum": 3},
+        ]}],
+    }), encoding="utf-8")
+    return manifest
+
+
+class CliTests(unittest.TestCase):
+    def test_default_warns_and_strict_mode_fails(self):
+        with TemporaryDirectory() as tmp:
+            path = failing_manifest(Path(tmp))
+            nonblocking = invoke("check", path)
+            strict = invoke("check", path, "--strict", "--json")
+        self.assertEqual(nonblocking.returncode, 0, nonblocking.stderr)
+        self.assertIn("FAIL 'queue': step 1", nonblocking.stdout)
+        self.assertEqual(strict.returncode, 1, strict.stderr)
+        self.assertEqual(json.loads(strict.stdout)["results"][0]["violation"]["invariant"], "capacity")
+
+    def test_read_errors_are_nonzero_regardless_of_warning_mode(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            manifest = failing_manifest(root)
+            (root / "state.json").unlink()
+            result = invoke("check", manifest, "--json")
+            manifest.unlink()
+            missing = invoke("check", manifest)
+        self.assertEqual(result.returncode, 2)
+        self.assertEqual(json.loads(result.stdout)["results"][0]["status"], "error")
+        self.assertEqual(missing.returncode, 2)
+        self.assertIn("input error", missing.stderr)
