@@ -1,0 +1,6 @@
+cmake_minimum_required(VERSION 3.20)
+project(adapter_c LANGUAGES C)
+enable_testing()
+set(CMAKE_C_STANDARD 11)
+add_executable(check_c src/main.c)
+add_test(NAME checks_c COMMAND check_c)
