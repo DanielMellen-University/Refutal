@@ -6,6 +6,7 @@ from typing import Any
 from .cbmc_witness import replay_cbmc
 from .invariants import Invariant
 from .jsonio import InputError
+from .kani_witness import replay_kani
 from .manifest import parse_checks, parse_name
 from .runner import Result, evaluate
 from .trace import State, parse_states
@@ -26,6 +27,8 @@ def build_witness(result: Result, checks: tuple[Invariant, ...], states: list[St
 def replay(raw: Any) -> Result:
     if isinstance(raw, dict) and raw.get("kind") == "cbmc":
         return replay_cbmc(raw)
+    if isinstance(raw, dict) and raw.get("kind") == "kani":
+        return replay_kani(raw)[0]
     if not isinstance(raw, dict) or set(raw) != {"version", "case", "checks", "states", "violation"}:
         raise InputError("invalid witness object")
     if type(raw["version"]) is not int or raw["version"] != 1:
