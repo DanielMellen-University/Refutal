@@ -1,0 +1,26 @@
+"""Detect compatible source language and required check targets locally."""
+
+from pathlib import Path
+import stat
+
+from .jsonio import InputError
+from .repo_adapter import Language, Recipe
+from .repo_paths import checked_mode, contained_path
+
+
+def locate(recipe: Recipe, root: Path) -> tuple[str, ...]:
+    for marker in recipe.markers:
+        try:
+            mode = checked_mode(contained_path(root, marker))
+            expected = stat.S_ISREG if "." in marker.rsplit("/", 1)[-1] else stat.S_ISDIR
+            if not expected(mode):
+                raise InputError(f"target marker has the wrong type: {marker!r}")
+        except OSError as exc:
+            raise InputError(f"target is missing required marker {marker!r}") from exc
+    return recipe.markers
+
+
+def detect(recipe: Recipe, root: Path) -> Language:
+    """Recognize the declared target by its language-specific local markers."""
+    locate(recipe, root)
+    return recipe.language
