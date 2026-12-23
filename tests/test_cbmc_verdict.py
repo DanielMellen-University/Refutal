@@ -48,4 +48,12 @@ class CbmcVerdictTests(unittest.TestCase):
         self.assertIn("beyond unwind checks", no_properties.reason)
         proved = classify_cbmc(CbmcOutput("CBMC 6", "success", (unwind, prop("SUCCESS"))), 0, 4)
         self.assertEqual(proved.status, "pass")
-        self.assertIn("verified 1 properties", proved.reason)
+        self.assertIn("verified 1 property", proved.reason)
+
+    def test_generated_unwind_suffix_does_not_match_user_function_or_message(self):
+        model = CbmcProperty("unwind.assertion.1", "unwinding assertion is a user label", "FAILURE", None, None)
+        result = classify_cbmc(CbmcOutput("CBMC 6", "failure", (model,)), 10, 4)
+        self.assertIs(result.failed, model)
+        recursion = prop("FAILURE", "helper.recursion")
+        result = classify_cbmc(CbmcOutput("CBMC 6", "failure", (recursion,)), 10, 4)
+        self.assertEqual(result.status, "skip")

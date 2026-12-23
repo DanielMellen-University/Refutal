@@ -30,3 +30,10 @@ class CbmcCounterexampleTests(unittest.TestCase):
             cbmc_counterexample("bounded", "harness.c", CbmcProperty(
                 PROPERTY, "failure", "FAILURE", None, trace,
             ), "unwind 4")
+
+    def test_trace_crossing_a_failed_unwind_check_is_not_a_model_witness(self):
+        crossed = [TRACE[0], {"stepType": "failure", "property": "main.unwind.0", "reason": "limit"}, TRACE[2]]
+        with self.assertRaisesRegex(InputError, "crosses a failed unwind"):
+            cbmc_counterexample("bounded", "harness.c", CbmcProperty(
+                PROPERTY, "failure", "FAILURE", None, crossed,
+            ), "unwind 4")

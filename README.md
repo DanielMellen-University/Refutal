@@ -169,7 +169,8 @@ when a separate branch exceeds its unwind bound; the full verification is
 then marked incomplete. Other invocation or parsing failures are errors. A completed proof applies
 only to the checked properties under the selected model, bound and assumptions;
 it is not a proof about all repository code. Counterexamples preserve inputs,
-ordered trace events and the failing line. Replay validates and reproduces the
+ordered trace events and the failing line. Mark model inputs with
+`__CPROVER_input` to include them in the witness input list. Replay validates and reproduces the
 captured evidence without running C or CBMC again. It does not independently
 prove that the original model execution occurred. Review data before sharing
 witness files. Without `--strict`, a reported counterexample remains
