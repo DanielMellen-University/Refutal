@@ -49,6 +49,7 @@ class KaniProperties:
     failures: tuple[KaniProperty, ...]
     incomplete: bool
     concrete_generated: bool
+    cover_count: int
 
 
 def _identifier_list(raw: Any) -> tuple[str, ...]:
@@ -85,6 +86,8 @@ def read_properties(source: KaniEnvelope, verdict: str) -> KaniProperties:
     for key, count in expected.items():
         if strict_count(summary.get(key), f"summary {key}") != count:
             raise InputError("Kani run summary disagrees with its harness outcome")
+    if strict_count(summary.get("covers_satisfied"), "satisfied cover") > cover_total:
+        raise InputError("Kani cover summary exceeds the reported cover count")
     if type(h.get("generated_concrete_test")) is not bool:
         raise InputError("invalid Kani concrete playback indicator")
     results = h.get("failed_properties")
@@ -94,7 +97,7 @@ def read_properties(source: KaniEnvelope, verdict: str) -> KaniProperties:
     if {prop.identifier for prop in failures} != set(failed_ids):
         raise InputError("Kani failure descriptions disagree with property identifiers")
     incomplete = bool(any(extras) or other or cover_total or h.get("warnings_truncated") != 0)
-    return KaniProperties(success, failures, incomplete, h["generated_concrete_test"])
+    return KaniProperties(success, failures, incomplete, h["generated_concrete_test"], cover_total)
 
 
 def _parse_failure(raw: Any) -> KaniProperty:

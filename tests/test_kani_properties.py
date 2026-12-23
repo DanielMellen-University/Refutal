@@ -7,18 +7,18 @@ from refutal.kani_properties import read_properties
 from test_kani_output import sample_export
 
 
-def property_export(name="check_sample", unwind=8, *, success=1, failures=(), unreachable=(), concrete=False):
+def property_export(name="check_sample", unwind=8, *, success=1, failures=(), unreachable=(), concrete=False, covers=0):
     raw = sample_export(name, unwind)
     h = raw["harnesses"][0]
     verdict = "FAILURE" if failures else "SUCCESS"
     total = success + len(failures) + len(unreachable)
-    h.update(outcome={"kind": "COMPLETED", "verdict": verdict}, n_properties=total, n_failed=len(failures),
+    h.update(outcome={"kind": "COMPLETED", "verdict": verdict}, n_properties=total + covers, n_failed=len(failures),
              checks={"total": total, "success": success, "failure": [row["id"] for row in failures],
                      "unreachable": list(unreachable), "undetermined": [], "error": [], "unknown": [], "other": []},
-             covers={"total": 0}, failed_properties=list(failures), generated_concrete_test=concrete,
+             covers={"total": covers}, failed_properties=list(failures), generated_concrete_test=concrete,
              unsupported_constructs=[], warnings_truncated=0, failure_kind="PANICS_ONLY" if failures else "NONE")
     raw["summary"].update(successful=int(not failures), failed=int(bool(failures)), checks_total=total,
-                          checks_success=success, covers_total=0)
+                          checks_success=success, covers_total=covers, covers_satisfied=covers)
     return raw
 
 

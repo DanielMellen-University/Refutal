@@ -209,8 +209,8 @@ harness. `--allow-kani` is required to check either one. A completed Kani
 proof only covers the reviewed model, assumptions, checks and unwind bound.
 An incomplete or vacuous result is not a proof. Counterexamples retain
 the failing check and model line when recorded. When Kani supplies a single
-recognizable concrete test for that failure, the witness retains bounded
-byte vectors. Refutal emits fresh Rust source from those numeric values;
+recognizable concrete test with an exact check label and no ambiguous cover
+evidence, the witness retains bounded byte vectors. Refutal emits fresh Rust source from those numeric values;
 it does not run or copy code from solver output. If Kani cannot reconstruct
 values, JSON replay still works but emits no test.
 

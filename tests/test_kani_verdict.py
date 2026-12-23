@@ -41,3 +41,10 @@ class KaniVerdictTests(unittest.TestCase):
         raw["harnesses"][0]["outcome"] = {"kind": "OUT_OF_MEMORY"}
         with self.assertRaisesRegex(InputError, "did not complete"):
             classify(raw, exit_code=1)
+
+    def test_coverage_cannot_supply_failed_check_replay_or_proof(self):
+        raw = property_export(failures=(failed_property(),), concrete=True, covers=1)
+        result = classify(raw, exit_code=1)
+        self.assertEqual(result.status, "fail")
+        self.assertFalse(result.playback_available)
+        self.assertEqual(classify(property_export(covers=1)).status, "skip")
