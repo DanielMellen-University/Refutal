@@ -50,6 +50,39 @@ violation from a saved result or a replay witness. Only the first failing
 check is written to `--witness`; neither output flag overwrites files.
 If a generated witness is too large for the replay reader, it isn't saved.
 
+## Optional advisory PR reports
+
+Use `refutal run --warn-only` for a non-gating report on already observed
+traces. A completed report with a recorded violation exits 0 but labels
+it `WARNING COUNTEREXAMPLE` and reports its configured invariant, first
+failing step, and observed detail. This is not a causal or step-by-step
+counterexample explainer, and an observed pass is not a proof about
+unobserved states. Skipped checks were not verified.
+
+Configuration, invocation, authorization, and I/O errors still return
+nonzero, including an error result alongside a real counterexample.
+`--warn-only` is intentionally incompatible with `--strict` and the
+`--allow-cbmc`, `--allow-kani` and `--allow-tlc` native checker flags.
+The default and strict execution modes are unchanged. `--json` and
+`--output` keep the existing schema and actual outcomes.
+
+GitHub Actions output is explicit and optional:
+
+```sh
+python -m refutal run --warn-only --github-annotations \
+  --github-summary "$GITHUB_STEP_SUMMARY"
+```
+
+`--github-annotations` emits only fixed-header, escaped warnings for
+counterexamples (up to ten lines, including any omission notice). They go
+to stderr so JSON on stdout remains valid. `--github-summary` appends a
+bounded table and totals to an existing absolute regular file selected by
+the caller; it neither creates nor replaces that file or the inputs.
+The 1 MiB GitHub step limit applies. Keep the full JSON result when
+detailed evidence is needed. See [GitHub's workflow commands and job
+summary documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands).
+
+
 ## Trace and direct JSON manifest v1
 
 The lower-level `check` command also accepts a direct UTF-8 JSON manifest with `version: 1` and an ordered `cases` array.
