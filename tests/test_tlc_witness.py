@@ -17,7 +17,7 @@ class TlcWitnessTests(unittest.TestCase):
         model = model_for(b"spec", b"config")
         trace = decode_trace((state(1, 0), state(2, 1)))
         failure = TlcFailure("invariant", "Safe", trace)
-        self.result = Result("toy", "fail", 2, Violation(1, "Safe", "TLC reported a invariant counterexample in the configured model"))
+        self.result = Result("toy", "fail", 2, Violation(1, "Safe", "TLC reported: invariant counterexample in the configured model"))
         record = TlcRecord(self.result, failure, "a" * 64, "TLC2 fixture")
         self.witness = build_tlc_witness(model, record)
 
@@ -41,7 +41,7 @@ class TlcWitnessTests(unittest.TestCase):
     def test_liveness_requires_loop_or_stutter_reference(self):
         witness = deepcopy(self.witness)
         witness["classification"] = "liveness"
-        witness["violation"]["detail"] = "TLC reported a liveness counterexample in the configured model"
+        witness["violation"]["detail"] = "TLC reported: liveness counterexample in the configured model"
         with self.assertRaisesRegex(InputError, "loop or stutter"):
             replay_tlc(witness)
         witness["terminal"] = {"kind": "stutter", "index": 1}

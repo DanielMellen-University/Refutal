@@ -53,7 +53,7 @@ def run_tlc(config: Path, case: str, model: TlcModel, inherited: Mapping[str, st
             result = Result(case, "pass", reason=f"TLC exhausted the configured model ({verdict.explored} distinct states)")
         else:
             size = len(failure.trace.states)
-            detail = f"TLC reported a {failure.kind} counterexample in the configured model"
+            detail = f"TLC reported: {failure.kind} counterexample in the configured model"
             result = Result(case, "fail", size, Violation(size - 1, failure.property, detail))
         return TlcRecord(result, failure, installed.jar_sha256, version)
     except (InputError, OSError, RuntimeError) as exc:

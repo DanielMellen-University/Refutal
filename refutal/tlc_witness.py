@@ -93,7 +93,7 @@ def replay_tlc(raw: object) -> Result:
     if not isinstance(violation, dict) or set(violation) != {"step", "invariant", "detail"}:
         raise InputError("invalid TLC witness violation")
     property_name = violation["invariant"]
-    detail = f"TLC reported a {kind} counterexample in the configured model"
+    detail = f"TLC reported: {kind} counterexample in the configured model"
     if (
         not isinstance(property_name, str) or (
             _PROPERTY.fullmatch(property_name) is None and not (kind == "liveness" and property_name == "temporal properties")
