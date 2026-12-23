@@ -7,12 +7,16 @@ from typing import Any
 from .invariants import Invariant, parse_invariant
 from .jsonio import InputError, load_json
 
+PLANNED_ADAPTERS = frozenset({"cbmc", "kani", "tla", "fuzz"})
+
 
 @dataclass(frozen=True)
 class Case:
     name: str
-    trace: str
-    checks: tuple[Invariant, ...]
+    adapter: str
+    trace: str | None = None
+    checks: tuple[Invariant, ...] = ()
+    skip: str | None = None
 
 
 def parse_checks(raw: Any) -> tuple[Invariant, ...]:
@@ -54,11 +58,23 @@ def parse_manifest(raw: Any) -> tuple[Case, ...]:
     cases = []
     for index, row in enumerate(rows):
         try:
-            if not isinstance(row, dict) or set(row) != {"name", "adapter", "trace", "checks"}:
-                raise InputError("trace case requires name, adapter, trace and checks")
-            if row["adapter"] != "trace":
-                raise InputError("only the trace adapter is supported")
-            cases.append(Case(parse_name(row["name"]), parse_trace_path(row["trace"]), parse_checks(row["checks"])))
+            if not isinstance(row, dict):
+                raise InputError("case must be an object")
+            name, adapter = parse_name(row.get("name")), row.get("adapter")
+            skip = row.get("skip")
+            if "skip" in row and (not isinstance(skip, str) or not skip.strip()):
+                raise InputError("skip must be a nonempty explanation")
+            fields = set(row) - {"skip"}
+            if adapter == "trace":
+                if fields != {"name", "adapter", "trace", "checks"}:
+                    raise InputError("trace case requires name, adapter, trace and checks")
+                cases.append(Case(name, adapter, parse_trace_path(row["trace"]), parse_checks(row["checks"]), skip))
+            elif isinstance(adapter, str) and adapter in PLANNED_ADAPTERS:
+                if fields != {"name", "adapter"}:
+                    raise InputError("planned adapter cases accept only name, adapter and optional skip")
+                cases.append(Case(name, adapter, skip=skip))
+            else:
+                raise InputError(f"unknown adapter {adapter!r}")
         except InputError as exc:
             raise InputError(f"case {index}: {exc}") from exc
     if len({case.name for case in cases}) != len(cases):

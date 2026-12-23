@@ -24,3 +24,14 @@ class SuiteTests(unittest.TestCase):
         self.assertEqual([item.status for item in results], ["error", "fail"])
         self.assertIn("missing.json", results[0].reason)
         self.assertEqual(results[1].violation.step, 1)
+
+    def test_skipped_and_planned_adapters_never_open_trace_or_run_tool(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "manifest.json"
+            skipped = {**make_case("disabled", "missing.json"), "skip": "not relevant on this run"}
+            planned = {"name": "proof", "adapter": "cbmc"}
+            path.write_text(json.dumps({"version": 1, "cases": [skipped, planned]}), encoding="utf-8")
+            results = run_manifest(path)
+        self.assertEqual([item.status for item in results], ["skip", "unavailable"])
+        self.assertEqual(results[0].reason, "not relevant on this run")
+        self.assertIn("not implemented", results[1].reason)
