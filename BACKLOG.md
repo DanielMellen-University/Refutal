@@ -3,7 +3,7 @@
 - **RF-001**: Repo scaffold, backlog, lint/test CI, and the configured CLI runner with bounded, replayable witnesses (done, #1).
 - **RF-002**: Common repo adapter interface and opt-in target integration (done, #2).
 - **RF-003**: Opt-in CBMC bounded C model checks and replayable counterexamples (done, #3).
-- **RF-004**: Kani bounded model checking adapter for Rust.
+- **RF-004**: Opt-in Kani bounded Rust proofs and concrete replay-test generation (done, #4).
 - **RF-005**: Fuzzing adapter for functional properties and synthetic replay fixtures.
 - **RF-006**: TLA+ temporal logic adapter.
 - **RF-007**: Plain-English step-by-step counterexample explainer.
