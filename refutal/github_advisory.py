@@ -3,7 +3,6 @@
 from collections import Counter
 
 from .evidence import Finding, OUTCOMES
-from .report import advisory_warning, explain_finding
 
 
 MAX_ANNOTATIONS = 10
@@ -47,13 +46,31 @@ def warning_annotation(message: str) -> str:
     return "::warning title=Refutal advisory::" + escape_annotation_data(bounded)
 
 
+def local_evidence(item: Finding) -> str:
+    """Select concise evidence before constructing any bounded UI strings."""
+    hit = item.counterexample
+    if hit is not None:
+        legend = display_text(hit.invariant, 100)
+        detail = display_text(hit.detail, 250)
+        return f"step {hit.step}, invariant {legend}: {detail}"
+    if item.outcome == "proved" and item.scope == "observed_trace":
+        return f"All {item.observed_steps} observed steps satisfied the configured checks."
+    return display_text(item.reason or "No additional evidence.", 270)
+
+
+def finding_annotation(item: Finding) -> str:
+    check = display_text(item.check, 120)
+    target = display_text(item.target, 140)
+    return warning_annotation(f"Counterexample in {check} on {target}: {local_evidence(item)}")
+
+
 def annotations(findings: list[Finding]) -> tuple[str, ...]:
     failures = [item for item in findings if item.outcome == "counterexample"]
     if len(failures) <= MAX_ANNOTATIONS:
-        return tuple(warning_annotation(advisory_warning(item)) for item in failures)
+        return tuple(finding_annotation(item) for item in failures)
     shown = MAX_ANNOTATIONS - 1
     return (
-        *(warning_annotation(advisory_warning(item)) for item in failures[:shown]),
+        *(finding_annotation(item) for item in failures[:shown]),
         warning_annotation(f"{len(failures) - shown} additional counterexamples; see the full Refutal report."),
     )
 
@@ -83,7 +100,7 @@ def render_summary(findings: list[Finding]) -> str:
             markdown_cell(item.target, limit=140),
             markdown_cell(outcome, limit=80),
             markdown_cell(item.scope, limit=80),
-            markdown_cell(explain_finding(item)),
+            markdown_cell(local_evidence(item)),
         )
         lines.append("| " + " | ".join(cells) + " |")
     lines.extend(["", "Summary: " + ", ".join(f"{counts[outcome]} {outcome}" for outcome in OUTCOMES) + "."])

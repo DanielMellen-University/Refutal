@@ -75,3 +75,17 @@ class LiteralGitHubOutputTests(unittest.TestCase):
         self.assertIn("observed_trace", rendered)
         self.assertIn("1 proved, 1 counterexample, 1 error, 1 skipped", rendered)
         self.assertIn("A skipped check was not verified", rendered)
+
+    def test_ui_evidence_is_bounded_before_annotation_and_summary_composition(self):
+        from refutal.github_advisory import annotations, render_summary
+        from refutal.runner import Violation
+        from test_advisory import finding
+
+        item = finding("counterexample", counterexample=Violation(2, "same", "observed: " + "%" * 200_000))
+        warning, = annotations([item])
+        summary = render_summary([item])
+        self.assertIn("step 2", warning)
+        self.assertLess(len(warning), 1200)
+        self.assertLess(len(summary), 1200)
+        self.assertTrue(warning.endswith("..."))
+        self.assertIn("counterexample (warning)", summary)
