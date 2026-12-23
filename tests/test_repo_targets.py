@@ -22,6 +22,7 @@ class RepositoryTargetTests(unittest.TestCase):
                 recipe = get_target(name).recipe
                 self.assertEqual(recipe.language, Language.RUST)
                 self.assertIn("Cargo.lock", recipe.markers)
+                self.assertEqual({tool.name for tool in recipe.tools}, {"cargo", "rustc"})
                 for step in (*recipe.build, *recipe.run):
                     self.assertIn("--locked", step.args)
                     self.assertIn("--offline", step.args)

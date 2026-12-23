@@ -24,6 +24,7 @@ def cmake_recipe(language: Language, markers: tuple[str, ...], *options: str) ->
 
 
 CARGO = ToolSpec("cargo", "install Rust and Cargo (https://rustup.rs/)")
+RUSTC = ToolSpec("rustc", "install the matching Rust compiler toolchain (https://rustup.rs/)")
 
 
 def cargo_recipe() -> Recipe:
@@ -33,6 +34,7 @@ def cargo_recipe() -> Recipe:
         ("Cargo.toml", "Cargo.lock", "src"),
         (Command(CARGO, ("build", *options)),),
         (Command(CARGO, ("test", *options)),),
+        prerequisites=(RUSTC,),
     )
 
 
