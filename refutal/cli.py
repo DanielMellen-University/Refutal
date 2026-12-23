@@ -5,6 +5,7 @@ from contextlib import nullcontext
 import json
 from pathlib import Path
 import sys
+from typing import BinaryIO
 
 from .advisory import RunMode, completed_exit
 from .config import ConfiguredCheck, read_config
@@ -161,16 +162,30 @@ def _configured_command(args: argparse.Namespace) -> int:
     return 0
 
 
-def _run_configured(args: argparse.Namespace, checks: tuple[ConfiguredCheck, ...], summary) -> int:
+def _run_configured(args: argparse.Namespace, checks: tuple[ConfiguredCheck, ...], summary: BinaryIO | None) -> int:
     findings, witness = run_config(
         args.config, checks, selected=args.check, collect_witness=args.witness is not None, allow_cbmc=args.allow_cbmc,
         allow_kani=args.allow_kani, allow_tlc=args.allow_tlc,
     )
     report = findings_json(findings)
+    # A completed advisory report remains available if a subsequent
+    # optional output or witness destination fails.
+    if args.warn_only:
+        _print_configured(args, report, findings)
     if args.output is not None:
         _write_new_json(args.output, report)
     if args.witness is not None and witness is not None:
         _write_witness(args.witness, witness)
+    if not args.warn_only:
+        _print_configured(args, report, findings)
+    if summary is not None:
+        append_summary(summary, render_summary(findings))
+    mode = RunMode.ADVISORY if args.warn_only else RunMode.STRICT if args.strict else RunMode.NORMAL
+    return completed_exit(findings, mode)
+
+
+
+def _print_configured(args, report, findings) -> None:
     console = report if args.json else summarize_findings(findings, advisory=args.warn_only)
     print(protect_log_text(console, json_document=args.json) if args.warn_only else console)
     if args.github_annotations:
@@ -180,11 +195,6 @@ def _run_configured(args: argparse.Namespace, checks: tuple[ConfiguredCheck, ...
         for item in findings:
             if item.outcome == "counterexample":
                 print(protect_log_text(advisory_warning(item)), file=sys.stderr)
-    if summary is not None:
-        append_summary(summary, render_summary(findings))
-    mode = RunMode.ADVISORY if args.warn_only else RunMode.STRICT if args.strict else RunMode.NORMAL
-    return completed_exit(findings, mode)
-
 
 def _write_new_json(path: Path, text: str) -> None:
     payload = (text + "\n").encode("utf-8")

@@ -169,3 +169,19 @@ class AdvisoryExitTests(unittest.TestCase):
             self.assertEqual([x["outcome"] for x in data["results"]], ["proved", "counterexample", "error", "skipped"])
             self.assertEqual(err.getvalue().count("::warning title=Refutal advisory::"), 1)
             self.assertIn("1 proved, 1 counterexample, 1 error, 1 skipped", summary.read_text(encoding="utf-8"))
+
+    def test_completed_advisory_result_survives_an_optional_output_failure(self):
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp) / "results.json"
+            output.write_text("do not overwrite", encoding="utf-8")
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = main([
+                    "run", "--warn-only", "--check", "queue-counterexample",
+                    "--json", "--output", str(output),
+                ])
+            self.assertEqual(code, 2)
+            self.assertEqual(json.loads(out.getvalue())["results"][0]["outcome"], "counterexample")
+            self.assertIn("WARNING COUNTEREXAMPLE", err.getvalue())
+            self.assertIn("Refutal input error", err.getvalue())
+            self.assertEqual(output.read_text(encoding="utf-8"), "do not overwrite")
