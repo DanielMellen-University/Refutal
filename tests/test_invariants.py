@@ -34,3 +34,10 @@ class InvariantTests(unittest.TestCase):
             self.assertIn("expected integer", invariant.violation({"x": value}))
         with self.assertRaisesRegex(InputError, "integer bounds"):
             rule("integer_range", minimum=4, maximum=3)
+
+    def test_nondecreasing_uses_adjacent_steps(self):
+        invariant = rule("nondecreasing")
+        self.assertIsNone(invariant.violation({"x": 2}))
+        self.assertIsNone(invariant.violation({"x": 2}, {"x": 2}))
+        self.assertIn("fell from 3 to 2", invariant.violation({"x": 2}, {"x": 3}))
+        self.assertIn("expected integer", invariant.violation({"x": None}))

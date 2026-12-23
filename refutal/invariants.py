@@ -11,6 +11,7 @@ _RULE_FIELDS = {
     "present": frozenset(),
     "equals": frozenset({"expected"}),
     "integer_range": frozenset({"minimum", "maximum"}),
+    "nondecreasing": frozenset(),
 }
 
 
@@ -33,6 +34,12 @@ class Invariant:
             lo, hi = self.parameters["minimum"], self.parameters["maximum"]
             if type(state[self.field]) is not int or not lo <= state[self.field] <= hi:
                 return f"expected integer {self.field!r} in [{lo}, {hi}], got {_short(state[self.field])}"
+        if self.rule == "nondecreasing":
+            current = state[self.field]
+            if type(current) is not int:
+                return f"expected integer {self.field!r}, got {_short(current)}"
+            if previous is not None and type(previous.get(self.field)) is int and current < previous[self.field]:
+                return f"{self.field!r} fell from {previous[self.field]} to {current}"
         return None
 
 
