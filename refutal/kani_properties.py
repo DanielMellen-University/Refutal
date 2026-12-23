@@ -41,6 +41,7 @@ class KaniProperty:
     kind: str
     description: str
     line: int | None
+    trace_available: bool
 
 
 @dataclass(frozen=True)
@@ -102,9 +103,9 @@ def read_properties(source: KaniEnvelope, verdict: str) -> KaniProperties:
 
 def _parse_failure(raw: Any) -> KaniProperty:
     row = object_record(raw, "failed property")
-    if row.get("status") != "FAILURE":
-        raise InputError("Kani failed property has a non-failure status")
+    if row.get("status") != "FAILURE" or type(row.get("trace_available")) is not bool:
+        raise InputError("Kani failed property has an invalid status or trace availability")
     return KaniProperty(
         property_id(row.get("id")), property_id(row.get("class")), property_text(row.get("description")),
-        source_line(row.get("file"), row.get("line")),
+        source_line(row.get("file"), row.get("line")), row["trace_available"],
     )

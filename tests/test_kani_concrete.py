@@ -5,7 +5,7 @@ from refutal.kani_concrete import concrete_values, extract_concrete
 from refutal.kani_properties import KaniProperty
 
 
-FAILURE = KaniProperty("check_sample.assertion.1", "assertion", "sample is below three", 8)
+FAILURE = KaniProperty("check_sample.assertion.1", "assertion", "sample is below three", 8, True)
 
 
 def printed(name="check_sample", vectors="        vec![3, 0],", *, kind=FAILURE.kind, description=FAILURE.description):

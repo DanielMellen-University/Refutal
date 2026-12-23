@@ -33,6 +33,8 @@ def concrete_values(raw: Any) -> tuple[tuple[int, ...], ...] | None:
 
 def extract_concrete(stdout: str, name: str, failure: KaniProperty) -> tuple[tuple[int, ...], ...] | None:
     identifier = harness_name(name)
+    if not failure.trace_available:
+        return None
     lines = stdout.splitlines()
     marker = f"Concrete playback unit test for `{identifier}`:"
     headings = [i for i, line in enumerate(lines) if line.strip() == marker]

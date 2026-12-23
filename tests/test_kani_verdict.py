@@ -48,3 +48,9 @@ class KaniVerdictTests(unittest.TestCase):
         self.assertEqual(result.status, "fail")
         self.assertFalse(result.playback_available)
         self.assertEqual(classify(property_export(covers=1)).status, "skip")
+
+    def test_failure_with_no_trace_remains_a_counterexample_without_concrete_replay(self):
+        model_check = {**failed_property(), "trace_available": False}
+        result = classify(property_export(failures=(model_check,), concrete=True), exit_code=1)
+        self.assertEqual(result.status, "fail")
+        self.assertFalse(result.playback_available)

@@ -68,6 +68,9 @@ def classify_kani(export: KaniEnvelope, exit_code: int, stdout: str, unwind: int
     if not ordinary:
         return KaniVerdict("skip", f"Kani reached the configured unwind limit of {unwind}")
     scope = "; verification is incomplete" if properties.incomplete or len(ordinary) != len(properties.failures) else ""
-    playback_available = len(ordinary) == 1 and properties.concrete_generated and properties.cover_count == 0
+    playback_available = (
+        len(ordinary) == 1 and ordinary[0].trace_available
+        and properties.concrete_generated and properties.cover_count == 0
+    )
     return KaniVerdict("fail", f"Kani reported a counterexample at unwind {unwind}{scope}",
                        ordinary[0], playback_available)

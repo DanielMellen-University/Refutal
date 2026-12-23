@@ -28,6 +28,8 @@ def counterexample(case: str, model: KaniModel, failure: KaniProperty) -> Result
 
 def build_kani_witness(case: str, name: str, model: KaniModel, target: str, failure: KaniProperty,
                        groups: tuple[tuple[int, ...], ...] | None) -> dict:
+    if groups is not None and not failure.trace_available:
+        raise InputError("Kani concrete replay requires a recorded failed-property trace")
     return {
         "version": 1, "kind": "kani", "case": case, "harness": name, "program": KANI_VERSION, "target": target,
         "model": {"source": model.source, "sha256": model.sha256, "unwind": model.options.unwind,
@@ -51,13 +53,15 @@ def replay_kani(raw: Any) -> tuple[Result, str | None]:
     target = export_target(record["target"])
     model = parse_kani_model(record["model"])
     raw_failure = object_record(record["failure"], "witness failure")
-    if set(raw_failure) != {"identifier", "kind", "description", "line"}:
+    if set(raw_failure) != {"identifier", "kind", "description", "line", "trace_available"}:
+        raise InputError("invalid Kani witness failure")
+    if type(raw_failure["trace_available"]) is not bool:
         raise InputError("invalid Kani witness failure")
     line = raw_failure["line"]
     if line is not None and (type(line) is not int or not 1 <= line <= 1_000_000):
         raise InputError("invalid Kani witness failure line")
     failure = KaniProperty(property_id(raw_failure["identifier"]), property_id(raw_failure["kind"]),
-                           property_text(raw_failure["description"]), line)
+                           property_text(raw_failure["description"]), line, raw_failure["trace_available"])
     groups = concrete_values(record["bytes"])
     rebuilt = build_kani_witness(case, name, model, target, failure, groups)
     if json.dumps(rebuilt, sort_keys=True, allow_nan=False) != json.dumps(record, sort_keys=True, allow_nan=False):

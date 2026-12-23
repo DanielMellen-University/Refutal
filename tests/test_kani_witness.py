@@ -11,7 +11,7 @@ def sample_witness(groups=((3,),)):
     model = parse_kani_model({"source": "fixture.rs", "sha256": "a" * 64})
     return build_kani_witness(
         "fixture::check_sample", "check_sample", model, "x86_64-unknown-linux-gnu",
-        KaniProperty("check_sample.assertion.1", "assertion", "sample below three", 8), groups,
+        KaniProperty("check_sample.assertion.1", "assertion", "sample below three", 8, True), groups,
     )
 
 
@@ -34,3 +34,9 @@ class KaniWitnessTests(unittest.TestCase):
         altered["failure"]["line"] = 9
         with self.assertRaisesRegex(InputError, "does not reproduce"):
             replay_kani(altered)
+
+    def test_saved_concrete_bytes_require_the_recorded_failed_trace(self):
+        witness = sample_witness()
+        witness["failure"]["trace_available"] = False
+        with self.assertRaisesRegex(InputError, "recorded failed-property trace"):
+            replay_kani(witness)
