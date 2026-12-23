@@ -3,6 +3,7 @@ from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 
 from refutal.repo_tools import ToolSpec, resolve_tool
 
@@ -21,3 +22,15 @@ class ToolResolutionTests(unittest.TestCase):
         self.assertEqual(
             resolve_tool(ToolSpec(executable.name, ""), str(executable.parent)), executable,
         )
+
+
+    def test_windows_tool_resolution_looks_for_native_executable_not_batch(self):
+        with TemporaryDirectory() as temp:
+            path = Path(temp)
+            (path / "demo.cmd").write_bytes(b"no")
+            exe = path / "demo.exe"
+            exe.write_bytes(b"native discovery fixture")
+            exe.chmod(0o700)
+            with patch("refutal.repo_tools._WINDOWS_NATIVE_TOOLS", True):
+                self.assertEqual(resolve_tool(ToolSpec("demo", ""), temp), exe)
+                self.assertIsNone(resolve_tool(ToolSpec("demo.cmd", ""), temp))

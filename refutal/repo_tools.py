@@ -5,6 +5,8 @@ import os
 from pathlib import Path
 import shutil
 
+_WINDOWS_NATIVE_TOOLS = os.name == "nt"
+
 
 @dataclass(frozen=True)
 class ToolSpec:
@@ -23,7 +25,15 @@ def resolve_tool(tool: ToolSpec, search_path: str) -> Path | None:
         forbidden = not directory.is_absolute() or not directory.is_dir()
         if forbidden:
             continue
-        found = shutil.which(str(directory / tool.name))
+        # Python 3.11 may not apply PATHEXT when given an absolute path.
+        # Explicitly select a native executable, never a .bat or .cmd file.
+        name = tool.name
+        if _WINDOWS_NATIVE_TOOLS:
+            if Path(name).suffix.lower() not in ("", ".exe"):
+                continue
+            if not name.lower().endswith(".exe"):
+                name += ".exe"
+        found = shutil.which(str(directory / name))
         if found:
             return Path(found).absolute()
     return None
