@@ -11,6 +11,8 @@ jobs:
   test:
     name: Test (${{ matrix.os }}, Python ${{ matrix.python }})
     runs-on: ${{ matrix.os }}
+    env:
+      REFUTAL_REQUIRE_NATIVE_FIXTURES: "1"
     strategy:
       fail-fast: false
       matrix:
@@ -25,7 +27,15 @@ jobs:
           python-version: ${{ matrix.python }}
       - run: python -m pip install ruff==0.11.13
       - run: python -m ruff check .
+      - name: Verify native fixture toolchains
+        run: |
+          cmake --version
+          ctest --version
+          cargo --version
+          rustc --version
       - run: python -m unittest discover -s tests -v
+      - run: python -m refutal repo list --json
+      - run: python -m refutal repo plan wiretap --workspace tests/repo_fixtures/c --json
       - run: python -m refutal list --json
       - run: python -m refutal run --check queue-safe --strict --output ci-report.json
       - run: python -m refutal report ci-report.json
