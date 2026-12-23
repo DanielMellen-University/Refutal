@@ -49,6 +49,7 @@ _TARGETS = (
     Target("bedrock", "DanielMellen-University/Bedrock", cargo_recipe()),
     Target("ballot", "DanielMellen-University/Ballot", cargo_recipe()),
     Target("silicon", "DanielMellen-University/Silicon", cargo_recipe()),
+    Target("monolith", "DanielMellen-University/MONOLITH", cmake_recipe(Language.CPP, ("src",))),
 )
 
 

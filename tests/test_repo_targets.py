@@ -27,6 +27,12 @@ class RepositoryTargetTests(unittest.TestCase):
                     self.assertIn("--offline", step.args)
                     self.assertIn("build/cargo", step.args)
 
+    def test_monolith_is_distinct_from_c_and_has_its_native_headless_test(self):
+        recipe = get_target("monolith").recipe
+        self.assertEqual(recipe.language, Language.CPP)
+        self.assertIn("CMakeLists.txt", recipe.markers)
+        self.assertIn("--output-on-failure", recipe.run[0].args)
+
     def test_unknown_targets_are_rejected(self):
         with self.assertRaisesRegex(InputError, "unknown repository adapter target"):
             get_target("another-org/Wiretap")
