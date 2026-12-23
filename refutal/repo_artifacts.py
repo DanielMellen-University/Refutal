@@ -7,6 +7,7 @@ import stat
 
 from .jsonio import InputError
 from .repo_paths import checked_mode, contained_path
+from .repo_snapshot import Entry, read_entry
 
 MAX_ARTIFACT_BYTES = 128 * 1024
 
@@ -25,12 +26,13 @@ def collect(work: Path, paths: tuple[str, ...]) -> tuple[Artifact, ...]:
     for name in paths:
         try:
             path = contained_path(work, name)
-            if not stat.S_ISREG(checked_mode(path)) or path.lstat().st_nlink != 1:
+            info = path.lstat()
+            if not stat.S_ISREG(checked_mode(path)) or info.st_nlink != 1:
                 raise InputError("artifact is not a regular unlinked file")
-            with path.open("rb") as source:
+            with read_entry(work, Entry(name, info)) as source:
                 data = source.read(MAX_ARTIFACT_BYTES + 1)
             if len(data) > MAX_ARTIFACT_BYTES:
-                artifacts.append(Artifact(name, path.stat().st_size, None, None, "artifact exceeds collection limit"))
+                artifacts.append(Artifact(name, info.st_size, None, None, "artifact exceeds collection limit"))
             else:
                 artifacts.append(Artifact(name, len(data), hashlib.sha256(data).hexdigest(), data.decode(
                     "utf-8", errors="replace",
