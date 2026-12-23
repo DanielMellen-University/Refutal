@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "name": "bounded-queue",
+      "adapter": "trace",
+      "trace": "safe-trace.json",
+      "checks": [
+        {
+          "name": "capacity",
+          "field": "size",
+          "rule": "integer_range",
+          "minimum": 0,
+          "maximum": 3
+        },
+        {
+          "name": "monotone-tick",
+          "field": "tick",
+          "rule": "nondecreasing"
+        }
+      ]
+    }
+  ]
+}
