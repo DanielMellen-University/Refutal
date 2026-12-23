@@ -8,6 +8,7 @@ import sys
 from .advisory import RunMode, completed_exit
 from .config import read_config
 from .evidence import findings_json, read_findings, run_config
+from .github_advisory import annotations, protect_log_text
 from .jsonio import InputError, MAX_DOCUMENT_BYTES, decode_json, load_json
 from .kani_witness import replay_kani
 from .repo_cli import add_repo_arguments, repository_command
@@ -40,6 +41,7 @@ def _parser() -> argparse.ArgumentParser:
         "--warn-only", action="store_true",
         help="warn on observed counterexamples; input and operational errors still fail",
     )
+    run.add_argument("--github-annotations", action="store_true", help="emit escaped Actions warnings in advisory mode")
     run.add_argument("--allow-cbmc", action="store_true", help="run the installed checker on reviewed pinned C models")
     run.add_argument("--allow-kani", action="store_true", help="run preinstalled Kani on reviewed pinned Rust models")
     run.add_argument("--allow-tlc", action="store_true", help="run preinstalled TLC on reviewed pinned TLA+ models")
@@ -82,7 +84,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.witness is not None and run.witness is not None:
             _write_witness(args.witness, run.witness)
     except (InputError, OSError) as exc:
-        print(f"Refutal input error: {ascii(str(exc))}", file=sys.stderr)
+        message = f"Refutal input error: {ascii(str(exc))}"
+        if getattr(args, "warn_only", False):
+            message = protect_log_text(message)
+        print(message, file=sys.stderr)
         return 2
     print(render(run.results))
     if any(result.status == "error" for result in run.results):
@@ -104,6 +109,8 @@ def _write_witness(path: Path, value: dict) -> None:
 
 def _configured_command(args: argparse.Namespace) -> int:
     if args.command in ("run", "list"):
+        if args.command == "run" and args.github_annotations and not args.warn_only:
+            raise InputError("--github-annotations requires --warn-only")
         if args.command == "run" and args.warn_only and (args.allow_cbmc or args.allow_kani or args.allow_tlc):
             raise InputError("--warn-only is for observed data; native checker opt-ins are not allowed")
         checks = read_config(args.config)
@@ -125,11 +132,15 @@ def _configured_command(args: argparse.Namespace) -> int:
             _write_new_json(args.output, report)
         if args.witness is not None and witness is not None:
             _write_witness(args.witness, witness)
-        print(report if args.json else summarize_findings(findings, advisory=args.warn_only))
-        if args.json and args.warn_only:
+        console = report if args.json else summarize_findings(findings, advisory=args.warn_only)
+        print(protect_log_text(console, json_document=args.json) if args.warn_only else console)
+        if args.github_annotations:
+            for line in annotations(findings):
+                print(line, file=sys.stderr)
+        elif args.json and args.warn_only:
             for item in findings:
                 if item.outcome == "counterexample":
-                    print(advisory_warning(item), file=sys.stderr)
+                    print(protect_log_text(advisory_warning(item)), file=sys.stderr)
         mode = RunMode.ADVISORY if args.warn_only else RunMode.STRICT if args.strict else RunMode.NORMAL
         return completed_exit(findings, mode)
 

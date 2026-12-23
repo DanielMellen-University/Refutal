@@ -75,3 +75,20 @@ class AdvisoryExitTests(unittest.TestCase):
                 self.assertEqual(code, 2)
                 self.assertIn("native checker opt-ins are not allowed", err.getvalue())
                 self.assertNotIn("not-read", err.getvalue())
+
+    def test_actions_warnings_are_opt_in_and_json_stdout_stays_valid(self):
+        args = ["run", "--check", "queue-counterexample", "--json"]
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            self.assertEqual(main(args + ["--github-annotations"]), 2)
+        self.assertIn("requires --warn-only", err.getvalue())
+
+        for report_args, expected_prefix in (
+            (["--warn-only"], "WARNING "),
+            (["--warn-only", "--github-annotations"], "::warning title=Refutal advisory::"),
+        ):
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                self.assertEqual(main(args + report_args), 0)
+            self.assertEqual(json.loads(out.getvalue())["results"][0]["outcome"], "counterexample")
+            self.assertTrue(err.getvalue().startswith(expected_prefix), err.getvalue())
