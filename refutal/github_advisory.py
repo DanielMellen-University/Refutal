@@ -1,0 +1,31 @@
+"""Render only the explicitly enabled, bounded GitHub Actions advice."""
+
+MAX_ANNOTATIONS = 10
+MAX_ANNOTATION_TEXT = 768
+
+
+def protect_log_text(text: str, *, json_document: bool = False) -> str:
+    """Prevent data from being interpreted as a legacy runner command.
+
+    True commands below use a constant modern warning header. On JSON
+    stdout, Unicode spelling leaves the decoded evidence unchanged.
+    """
+    marker = r"\u0023\u0023[" if json_document else r"\x23\x23["
+    return text.replace("##[", marker)
+
+
+def display_text(value: str, limit: int, *, fence_table: bool = False) -> str:
+    """Bound printable ASCII without generating control or table syntax."""
+    pieces: list[str] = []
+    size = 0
+    for char in value:
+        forbidden = fence_table and char in "|`<>&"
+        if forbidden or not 32 <= ord(char) <= 126:
+            part = f"\\x{ord(char):02x}" if ord(char) < 128 else char.encode("unicode_escape").decode("ascii")
+        else:
+            part = char
+        if size + len(part) > limit - 3:
+            return "".join(pieces) + "..."
+        pieces.append(part)
+        size += len(part)
+    return "".join(pieces)
