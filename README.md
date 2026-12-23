@@ -83,6 +83,22 @@ detailed evidence is needed. See [GitHub's workflow commands and job
 summary documentation](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands).
 
 
+The [non-installed example](templates/refutal-check.yml) requires explicit
+approval from the destination owner before copying to `.github/workflows`.
+Replace `REFUTAL_REVIEWED_SHA` with a full, reviewed Refutal commit that
+includes advisory mode. The workflow checks out only that fixed revision
+of the public Refutal repository, uses read-only permissions with no
+secrets, and reads its synthetic example config and traces. It does
+**not** evaluate the pull request's changes, check out its tree, run its
+build commands, or interpret PR metadata as shell input.
+
+Do not make the advisory job a required check or use it in place of an
+existing required gate. Adapting the input to real PR evidence requires a
+separate trusted-data design and owner review. Protect changes to workflow
+files, keep action pins reviewed, and keep the summary path in the
+runner-owned directory. See [GitHub's secure-use reference](https://docs.github.com/en/actions/reference/security/secure-use).
+
+
 ## Trace and direct JSON manifest v1
 
 The lower-level `check` command also accepts a direct UTF-8 JSON manifest with `version: 1` and an ordered `cases` array.
