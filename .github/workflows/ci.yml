@@ -23,7 +23,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - run: python -m pip install ruff==0.11.13
+      - run: python -m ruff check .
       - run: python -m unittest discover -s tests -v
+      - run: python -m refutal list --json
+      - run: python -m refutal run --check queue-safe --strict --output ci-report.json
+      - run: python -m refutal report ci-report.json
+      - run: python -m refutal explain ci-report.json
       - run: python -m refutal check examples/queue/safe.json --strict
       - name: Report an observed violation without blocking
         run: python -m refutal check examples/queue/violation.json --witness ci-witness.json
