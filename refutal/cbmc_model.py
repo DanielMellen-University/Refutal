@@ -1,6 +1,7 @@
 """Declarative specification of a standalone, reviewed C model."""
 
 from dataclasses import dataclass
+from pathlib import PureWindowsPath
 import re
 from typing import Any
 
@@ -27,6 +28,8 @@ def parse_cbmc_model(raw: Any) -> CbmcModel:
     source, digest = raw["source"], raw["sha256"]
     if not isinstance(source, str) or len(source) > _MAX_SOURCE_PATH or _C_PATH.fullmatch(source) is None:
         raise InputError("CBMC source must be a portable relative .c path below the configuration")
+    if any(part.endswith(".") or PureWindowsPath(part).is_reserved() for part in source.split("/")):
+        raise InputError("CBMC source path contains a platform-reserved component")
     if not isinstance(digest, str) or _SHA256.fullmatch(digest) is None:
         raise InputError("CBMC sha256 must be a 64-digit lowercase SHA-256 of the reviewed C source")
     options = {key: raw[key] for key in ("unwind", "timeout") if key in raw}

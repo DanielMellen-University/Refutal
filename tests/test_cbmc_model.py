@@ -19,7 +19,8 @@ class CbmcModelTests(unittest.TestCase):
         for alteration in (
             {"command": ["cbmc"]}, {"flags": ["--function"]}, {"source": "../unsafe.c"},
             {"source": "/absolute.c"}, {"source": "drive:c.c"}, {"source": "p\\main.c"},
-            {"source": "p//main.c"}, {"source": "--flag.c"}, {"source": "main.cpp"},
+            {"source": "p//main.c"}, {"source": "--flag.c"}, {"source": "main.cpp"}, {"source": "NUL.c"}, {"source": "com1/harness.c"},
+            {"source": "part./main.c"},
             {"sha256": "A" * 64}, {"checks": "pointer"}, {"unwind": 0},
         ):
             with self.subTest(alteration=alteration), self.assertRaises(InputError):
