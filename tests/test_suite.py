@@ -20,7 +20,7 @@ class SuiteTests(unittest.TestCase):
             (root / "trace.json").write_text('[{"size": 2}, {"size": 4}]', encoding="utf-8")
             path = root / "manifest.json"
             path.write_text(json.dumps({"version": 1, "cases": [make_case("missing", "missing.json"), make_case("violation")]}), encoding="utf-8")
-            results = run_manifest(path)
+            results = run_manifest(path).results
         self.assertEqual([item.status for item in results], ["error", "fail"])
         self.assertIn("missing.json", results[0].reason)
         self.assertEqual(results[1].violation.step, 1)
@@ -31,7 +31,18 @@ class SuiteTests(unittest.TestCase):
             skipped = {**make_case("disabled", "missing.json"), "skip": "not relevant on this run"}
             planned = {"name": "proof", "adapter": "cbmc"}
             path.write_text(json.dumps({"version": 1, "cases": [skipped, planned]}), encoding="utf-8")
-            results = run_manifest(path)
+            results = run_manifest(path).results
         self.assertEqual([item.status for item in results], ["skip", "unavailable"])
         self.assertEqual(results[0].reason, "not relevant on this run")
         self.assertIn("not implemented", results[1].reason)
+
+    def test_only_first_failing_case_becomes_witness(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "trace.json").write_text('[{"size": 4}]', encoding="utf-8")
+            path = root / "manifest.json"
+            path.write_text(json.dumps({"version": 1, "cases": [make_case("first"), make_case("second")]}), encoding="utf-8")
+            self.assertIsNone(run_manifest(path).witness)
+            run = run_manifest(path, collect_witness=True)
+        self.assertEqual(run.witness["case"], "first")
+        self.assertEqual([item.status for item in run.results], ["fail", "fail"])
