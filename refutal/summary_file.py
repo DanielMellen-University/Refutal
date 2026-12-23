@@ -4,8 +4,11 @@ from contextlib import contextmanager
 import os
 from pathlib import Path
 import stat
+from typing import BinaryIO
 
 from .jsonio import InputError
+
+MAX_STEP_SUMMARY_BYTES = 1024 * 1024
 
 
 def _regular(info: os.stat_result) -> bool:
@@ -32,3 +35,13 @@ def open_summary(path: Path):
             yield stream
     finally:
         os.close(descriptor)
+
+
+def append_summary(stream: BinaryIO, text: str) -> None:
+    """Respect the runner's per-step summary cap without replacing output."""
+    payload = ("\n\n" + text + "\n").encode("utf-8")
+    current = os.fstat(stream.fileno()).st_size
+    if current + len(payload) > MAX_STEP_SUMMARY_BYTES:
+        raise InputError("GitHub step summary would exceed the 1 MiB limit")
+    if stream.write(payload) != len(payload):
+        raise OSError("GitHub step summary was only partially written")

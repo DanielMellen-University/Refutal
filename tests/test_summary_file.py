@@ -41,3 +41,18 @@ class SummaryFileTests(unittest.TestCase):
                 with open_summary(link):
                     self.fail("link opened")
             self.assertEqual(original.read_text(encoding="utf-8"), "kept")
+
+    def test_summary_size_cap_preserves_the_existing_file(self):
+        from refutal.summary_file import MAX_STEP_SUMMARY_BYTES, append_summary
+
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "summary.md"
+            path.write_bytes(b"x" * (MAX_STEP_SUMMARY_BYTES - 4))
+            with open_summary(path) as sink:
+                with self.assertRaisesRegex(InputError, "1 MiB"):
+                    append_summary(sink, "xx")
+            expected = b"x" * (MAX_STEP_SUMMARY_BYTES - 4)
+            self.assertEqual(path.read_bytes(), expected)
+            with open_summary(path) as sink:
+                append_summary(sink, "x")
+            self.assertEqual(path.read_bytes(), expected + b"\n\nx\n")
