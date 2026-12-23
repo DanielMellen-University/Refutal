@@ -1,6 +1,8 @@
 import os
 from pathlib import Path
 import shutil
+import subprocess
+from tempfile import TemporaryDirectory
 import unittest
 
 from refutal.repo_run import check_target, inspect_target
@@ -48,3 +50,30 @@ class NativeFixtures(unittest.TestCase):
         result = self.check_fixture("bedrock", "rust")
         self.assertEqual([stage.args[0] for stage in result.stages], ["build", "test"])
         self.assertIn("preserves_small_sum ... ok", result.stages[-1].output)
+
+
+    def test_relic_adapter_invokes_the_preinstalled_host_contract(self):
+        self.require("cmake", "ctest")
+        with TemporaryDirectory() as temp:
+            build = Path(temp) / "host"
+            stages = (
+                ("cmake", "-S", str(FIXTURES / "relic_host"), "-B", str(build), "-DCMAKE_BUILD_TYPE=Release"),
+                ("cmake", "--build", str(build), "--config", "Release"),
+            )
+            for argv in stages:
+                completed = subprocess.run(argv, capture_output=True, text=True, timeout=120, check=False)
+                self.assertEqual(completed.returncode, 0, completed.stdout + completed.stderr)
+            candidates = [p for p in build.rglob("relic*") if p.name in ("relic", "relic.exe") and p.is_file()]
+            self.assertEqual(len(candidates), 1, candidates)
+            env = dict(os.environ)
+            env["PATH"] = str(candidates[0].parent) + os.pathsep + env.get("PATH", "")
+            result = self.check_fixture("m0n0lith-2", "relic", env=env)
+            self.assertEqual([stage.stage for stage in result.stages], ["build", "run"])
+            self.assertIn("Relic fixture ok", result.artifacts[0].text)
+
+    def test_relic_fixture_with_actual_host_when_explicitly_requested(self):
+        if os.environ.get("REFUTAL_TEST_REAL_RELIC") != "1":
+            self.skipTest("set REFUTAL_TEST_REAL_RELIC=1 with a trusted Relic host on PATH")
+        self.require("cmake", "ctest", "relic")
+        result = self.check_fixture("m0n0lith-2", "relic")
+        self.assertIn("Relic fixture ok", result.artifacts[0].text)
