@@ -54,3 +54,9 @@ class VerdictTests(unittest.TestCase):
         ):
             with self.subTest(frames=frames, code=code), self.assertRaises(InputError):
                 classify_tlc(frames, code)
+
+    def test_compatible_temporal_no_name_fallback_still_requires_valid_trace(self):
+        overview = TlcFrame(2116, 1, "Temporal properties were violated.")
+        end = TlcFrame(2218, 4, "2: Stuttering")
+        self.assertEqual(classify_tlc((MODE, overview, state(1, 0), end, FINISH), 13).failure.property,
+                         "temporal properties")

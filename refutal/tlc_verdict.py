@@ -78,7 +78,9 @@ def _violation(trigger: TlcFrame, rest: tuple[TlcFrame, ...]) -> TlcFailure:
     match = re.fullmatch(rf"Temporal property ({NAME}) was violated\.", trigger.body)
     if trace.end is None:
         raise InputError("TLC liveness counterexample is missing its loop or stutter ending")
-    if match is None and not re.fullmatch(r"Temporal propert(?:y|ies) [A-Za-z0-9_, ]{1,512} (?:was|were) violated\.", trigger.body):
+    if match is None and trigger.body != "Temporal properties were violated." and not re.fullmatch(
+        r"Temporal properties [A-Za-z0-9_, ]{1,512} were violated\.", trigger.body,
+    ):
         raise InputError("malformed TLC temporal violation")
     return TlcFailure("liveness", match[1] if match else "temporal properties", trace)
 
