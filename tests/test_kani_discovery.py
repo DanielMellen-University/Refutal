@@ -35,6 +35,7 @@ class KaniDiscoveryTests(unittest.TestCase):
     def test_rejects_file_macros_external_modules_and_solver_or_flag_attributes(self):
         for extra in (
             'mod external;', 'extern crate external;', '#![feature(rustc_attrs)]',
+            'macro_rules! sample { () => { 1 } }',
             '#[path = "outside.rs"] mod outside {}', '#[kani::solver(path = "program")] fn other() {}',
             '#[cfg_attr(kani, kani::solver(path = "program"))] fn other() {}',
             '#[kani::unwind(99)] fn other() {}', '#[should_panic] fn other() {}',

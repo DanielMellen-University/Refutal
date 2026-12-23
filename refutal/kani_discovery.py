@@ -12,6 +12,8 @@ _FILE_MACROS = frozenset(("include", "include_str", "include_bytes", "env", "opt
 
 
 def _reject_out_of_scope(tokens: tuple[str, ...], i: int) -> None:
+    if tokens[i:i + 2] == ("macro_rules", "!") or tokens[i] == "macro":
+        raise InputError("standalone Rust models cannot define custom macros")
     if tokens[i] in _FILE_MACROS and tokens[i + 1:i + 2] == ("!",):
         raise InputError("Rust models cannot read other files or ambient environment through macros")
     if tokens[i:i + 2] == ("extern", "crate") or (

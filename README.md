@@ -185,11 +185,14 @@ A `[checks.kani]` table specifies one trusted standalone Rust file
 Target labels are Bedrock, Ballot or Silicon, but no target repo is cloned
 or used. A model can have up to eight explicit top-level, zero-argument
 `#[kani::proof]` functions, optionally protected by `#[cfg(kani)]`. Each gets
-its own exact `cargo kani` run and a result named `check::harness`. Model
-source cannot select solver options or include other files. A run may opt
-into at most two models; narrow it with `--check` when needed.
+its own exact `cargo kani` run and a result named `check::harness`. Only
+the listed proof attributes are accepted; directly visible includes, custom
+macro definitions and ambient environment macros are rejected. This lexical
+validation is not a compiler or a filesystem sandbox. Review the approved
+source for indirect imports or access to other files. A run may opt into at
+most two models; narrow it with `--check` when needed.
 
-Refutal supports the [Kani 0.69.0](https://github.com/model-checking/kani/releases/tag/kani-0.69.0)
+This adapter targets the [Kani 0.69.0](https://github.com/model-checking/kani/releases/tag/kani-0.69.0)
 Linux release and its 0.1.0 JSON export schema. Set up Kani separately.
 The adapter looks for an already-complete release in `~/.kani` or an
 absolute `KANI_HOME`, then dispatches to the installed release driver
