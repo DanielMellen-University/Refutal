@@ -87,7 +87,15 @@ contain state data, so share only fixtures you are authorized to disclose.
 `refutal repo list` shows the seven curated targets: Relic and Wiretap (C),
 Bedrock, Ballot and Silicon (Rust), MONOLITH (C++), and M0N0LITH-2 (Relic).
 The recipes use CMake/CTest or locked, offline Cargo. M0N0LITH-2 requires a
-trusted Relic host, built from that checkout's pinned version, on PATH.
+trusted Relic host, built from that checkout's pinned version, on PATH. Its
+path is passed explicitly to CMake and omitted from the displayed arguments.
+
+MONOLITH's stock build downloads a header even for its headless suite. It is
+available for read-only planning, but checks report `skipped` until a reviewed
+offline recipe is available. CI exercises the C++ contract on a synthetic,
+dependency-free project. Ballot's optional Git dependency can be unavailable
+to a fresh private Cargo home even under `--offline`; in that case the
+adapter reports a build-stage error and does not fetch the dependency.
 
 ```sh
 refutal repo plan wiretap --workspace /path/to/local/projects --path Wiretap
@@ -120,8 +128,9 @@ build scripts safe; dependencies must already be usable without a download.
 Results are `passed`, `skipped`, `failed` (ordinary repo tests failed), or
 `error`, with exit codes 0, 0, 1 and 2 respectively. A passing result is not a
 verification proof. `--json` includes each bounded command output and any
-declared bounded artifacts collected from scratch, such as CTest's log. Share
-these only if their contents are safe to disclose. The default limit is 120
+declared bounded artifacts collected from scratch, such as CTest's log.
+Known tool paths and the scratch path are redacted; artifact sizes and hashes
+refer to the original bytes. Share reports only after reviewing their contents. The default limit is 120
 seconds per command; use `--timeout` to set 1–600 seconds. The existing trace
 commands do not invoke repository adapters and still work without compilers.
 

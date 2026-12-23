@@ -18,6 +18,21 @@ class RepoCliTests(unittest.TestCase):
         self.assertNotEqual(missing.returncode, 0)
         self.assertIn("--workspace", missing.stderr)
 
+    def test_monolith_offline_plan_explains_skip_without_building(self):
+        fixture = Path(__file__).resolve().parent / "repo_fixtures" / "cpp"
+        args = ("monolith", "--workspace", fixture, "--json")
+        plan = invoke("repo", "plan", *args)
+        self.assertEqual(plan.returncode, 0, plan.stderr)
+        info = json.loads(plan.stdout)
+        self.assertIn("downloads stb_image.h", info["missing"][0])
+        checked = invoke("repo", "check", *args, "--approve-sha256", info["source"]["sha256"])
+        self.assertEqual(checked.returncode, 0, checked.stderr)
+        output = json.loads(checked.stdout)
+        self.assertEqual(output["outcome"], "skipped")
+        self.assertIn("reviewed offline recipe", output["reason"])
+        self.assertEqual(output["stages"], [])
+        self.assertFalse((fixture / "build").exists())
+
     def test_plan_and_unapproved_check_leave_worktree_untouched(self):
         with TemporaryDirectory() as temp:
             root = Path(temp).resolve()

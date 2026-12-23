@@ -1,3 +1,4 @@
+from dataclasses import replace
 import os
 from pathlib import Path
 import shutil
@@ -20,10 +21,10 @@ class NativeFixtures(unittest.TestCase):
                 self.fail(reason)
             self.skipTest(reason)
 
-    def check_fixture(self, key, fixture, *, env=None):
+    def check_fixture(self, key, fixture, *, env=None, target=None):
         project = FIXTURES / fixture
         env = os.environ if env is None else env
-        target = get_target(key)
+        target = get_target(key) if target is None else target
         before = inspect_target(target, project, ".", env.get("PATH", ""))
         self.assertEqual(before.missing, ())
         result = check_target(target, project, ".", before.source.sha256, env)
@@ -42,7 +43,9 @@ class NativeFixtures(unittest.TestCase):
 
     def test_native_cpp_build_registers_and_runs_the_headless_test(self):
         self.require("cmake", "ctest")
-        result = self.check_fixture("monolith", "cpp")
+        # The synthetic project implements the C++ contract without downloads.
+        target = replace(get_target("monolith"), unavailable=None)
+        result = self.check_fixture(target.key, "cpp", target=target)
         self.assertIn("checks_cpp", result.artifacts[0].text)
 
     def test_native_rust_build_and_check_stay_locked_and_offline(self):

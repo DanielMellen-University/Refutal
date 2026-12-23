@@ -34,7 +34,10 @@ def inspect_target(target: Target, workspace: Path, relative: str, path: str) ->
     source = local_target(workspace, relative)
     recipe = target.recipe
     language = detect(recipe, source)
-    _, missing = preflight(target, source, path)
+    if target.unavailable is None:
+        _, missing = preflight(target, source, path)
+    else:
+        missing = (target.unavailable,)
     return Plan(
         target.key, target.repo, language, locate(recipe, source), pin_tree(source),
         tuple(command.declared_argv() for command in recipe.build),
@@ -143,6 +146,8 @@ def check_target(
         return CheckResult(target.key, "skipped", "source approval required; inspect and pin the local source first", None)
     if re.fullmatch(r"[0-9a-f]{64}", approved) is None:
         raise InputError("approved source SHA-256 must be 64 lowercase hexadecimal digits")
+    if target.unavailable is not None:
+        return CheckResult(target.key, "skipped", target.unavailable, None)
     source = local_target(workspace, relative)
     adapter = LocalAdapter(target)
     adapter.detect(source)

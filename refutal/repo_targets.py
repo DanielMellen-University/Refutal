@@ -57,6 +57,7 @@ class Target:
     key: str
     repo: str
     recipe: Recipe
+    unavailable: str | None = None
 
 
 _TARGETS = (
@@ -65,7 +66,10 @@ _TARGETS = (
     Target("bedrock", "DanielMellen-University/Bedrock", cargo_recipe()),
     Target("ballot", "DanielMellen-University/Ballot", cargo_recipe()),
     Target("silicon", "DanielMellen-University/Silicon", cargo_recipe()),
-    Target("monolith", "DanielMellen-University/MONOLITH", cmake_recipe(Language.CPP, ("src",))),
+    Target(
+        "monolith", "DanielMellen-University/MONOLITH", cmake_recipe(Language.CPP, ("src",)),
+        "MONOLITH's stock build downloads stb_image.h; an upstream, reviewed offline recipe is required",
+    ),
     Target("m0n0lith-2", "DanielMellen-University/M0N0LITH-2", desktop_recipe()),
 )
 
