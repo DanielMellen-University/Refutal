@@ -56,3 +56,22 @@ class SummaryFileTests(unittest.TestCase):
             with open_summary(path) as sink:
                 append_summary(sink, "x")
             self.assertEqual(path.read_bytes(), expected + b"\n\nx\n")
+
+    def test_refuses_existing_config_and_other_protected_file_aliases(self):
+        import os
+
+        with tempfile.TemporaryDirectory() as temp:
+            source = Path(temp) / "config.toml"
+            source.write_text("protected", encoding="utf-8")
+            with self.assertRaisesRegex(InputError, "aliases"):
+                with open_summary(source, protected=(source,)):
+                    self.fail("same input/output was opened")
+            alias = Path(temp) / "summary"
+            try:
+                os.link(source, alias)
+            except OSError:
+                self.skipTest("hard links are not available on this system")
+            with self.assertRaisesRegex(InputError, "aliases"):
+                with open_summary(alias, protected=(source,)):
+                    self.fail("hard-linked input was opened")
+            self.assertEqual(source.read_text(encoding="utf-8"), "protected")

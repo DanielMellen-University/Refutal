@@ -1,6 +1,7 @@
 """Append advisory Markdown only to an explicitly selected regular file."""
 
 from contextlib import contextmanager
+from collections.abc import Iterable
 import os
 from pathlib import Path
 import stat
@@ -17,7 +18,7 @@ def _regular(info: os.stat_result) -> bool:
 
 
 @contextmanager
-def open_summary(path: Path):
+def open_summary(path: Path, *, protected: Iterable[Path] = ()):
     """Open an existing caller-selected summary, with no create or truncate."""
     if not path.is_absolute():
         raise InputError("an absolute GitHub summary file path is required")
@@ -32,6 +33,13 @@ def open_summary(path: Path):
             opened = os.fstat(stream.fileno())
             if not _regular(opened) or not os.path.samestat(opened, before):
                 raise InputError("GitHub summary file changed while opening")
+            for entry in protected:
+                try:
+                    same_file = os.path.samestat(opened, entry.stat())
+                except FileNotFoundError:
+                    continue
+                if same_file:
+                    raise InputError("GitHub summary aliases a configured input or result file")
             yield stream
     finally:
         os.close(descriptor)
