@@ -1,0 +1,16 @@
+version = 1
+
+[[targets]]
+name = "synthetic-bedrock-model"
+repo = "DanielMellen-University/Bedrock"
+
+[[checks]]
+name = "sample"
+target = "synthetic-bedrock-model"
+adapter = "kani"
+
+[checks.kani]
+source = "sample.rs"
+sha256 = "18fbfb6a52badd053ae482951413bf3c01158028735f59d4b728293fddcce6ce"
+unwind = 4
+timeout = 90

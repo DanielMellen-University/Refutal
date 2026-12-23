@@ -1,2 +1,4 @@
 # RF-003 example pins cover the exact C bytes on every test host.
 examples/cbmc/*.c text eol=lf
+# RF-004 example pin covers the exact Rust bytes on every test host.
+examples/kani/*.rs text eol=lf
