@@ -5,6 +5,8 @@ import sys
 from tempfile import TemporaryDirectory
 import unittest
 
+from test_config import CONFIG
+
 
 def invoke(*args):
     return subprocess.run([sys.executable, "-m", "refutal", *map(str, args)], capture_output=True, text=True, check=False)
@@ -81,3 +83,37 @@ class CliTests(unittest.TestCase):
             repeated = invoke("replay", witness, "--json")
         self.assertEqual(repeated.returncode, 0, repeated.stderr)
         self.assertEqual(json.loads(original.stdout), json.loads(repeated.stdout))
+
+    def test_configured_run_list_explain_and_report(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            config = root / "refutal.toml"
+            config.write_text(CONFIG, encoding="utf-8")
+            trace = root / "trace.json"
+            listing = invoke("list", "--config", config, "--json")
+            self.assertEqual(listing.returncode, 0, listing.stderr)
+            self.assertEqual(json.loads(listing.stdout)["checks"][0]["check"], "bounded")
+            self.assertFalse(trace.exists())
+
+            trace.write_text('[{"size": 3}, {"size": 4}]', encoding="utf-8")
+            output = root / "result.json"
+            witness = root / "counterexample.json"
+            run = invoke("run", "--config", config, "--output", output, "--witness", witness, "--strict", "--json")
+            self.assertEqual(run.returncode, 1, run.stderr)
+            self.assertEqual(json.loads(run.stdout), json.loads(output.read_text(encoding="utf-8")))
+            self.assertEqual(json.loads(run.stdout)["results"][0]["outcome"], "counterexample")
+            trace.unlink()
+            config.unlink()
+
+            report = invoke("report", output)
+            explanation = invoke("explain", output, "--check", "bounded")
+            portable = invoke("explain", witness)
+            missing = invoke("explain", output, "--check", "missing")
+        self.assertEqual(report.returncode, 0, report.stderr)
+        self.assertIn("example/demo", report.stdout)
+        self.assertIn("COUNTEREXAMPLE", report.stdout)
+        self.assertEqual(explanation.returncode, 0, explanation.stderr)
+        self.assertIn("step 1", explanation.stdout)
+        self.assertEqual(portable.returncode, 0, portable.stderr)
+        self.assertIn("step 1", portable.stdout)
+        self.assertEqual(missing.returncode, 2)
