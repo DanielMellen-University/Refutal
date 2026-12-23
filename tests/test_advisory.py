@@ -3,6 +3,8 @@
 from dataclasses import replace
 import io
 import json
+from pathlib import Path
+import tempfile
 from contextlib import redirect_stderr, redirect_stdout
 import unittest
 
@@ -92,3 +94,20 @@ class AdvisoryExitTests(unittest.TestCase):
                 self.assertEqual(main(args + report_args), 0)
             self.assertEqual(json.loads(out.getvalue())["results"][0]["outcome"], "counterexample")
             self.assertTrue(err.getvalue().startswith(expected_prefix), err.getvalue())
+
+    def test_explicit_step_summary_contains_passing_and_failing_checks(self):
+        with tempfile.TemporaryDirectory() as temp:
+            summary = Path(temp) / "summary.md"
+            summary.write_text("earlier", encoding="utf-8")
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                self.assertEqual(main(["run", "--github-summary", str(summary)]), 2)
+            self.assertEqual(summary.read_text(encoding="utf-8"), "earlier")
+            with redirect_stdout(out), redirect_stderr(err):
+                self.assertEqual(main(["run", "--warn-only", "--github-summary", str(summary)]), 0)
+            content = summary.read_text(encoding="utf-8")
+            self.assertTrue(content.startswith("earlier\n\n### Refutal advisory"))
+            self.assertIn("queue-safe", content)
+            self.assertIn("queue-counterexample", content)
+            self.assertIn("1 proved, 1 counterexample", content)
+            self.assertNotIn("::warning", err.getvalue())
