@@ -14,8 +14,9 @@ from .jsonio import InputError
 # Keep only operating-system/toolchain discovery, never inheriting general
 # application tokens or target-specific runtime environment variables.
 _SYSTEM_KEYS = (
-    "SystemRoot", "SYSTEMROOT", "WINDIR", "PATHEXT", "INCLUDE", "LIB", "LIBPATH",
-    "VCToolsInstallDir", "WindowsSdkDir", "RUSTUP_HOME",
+    "SystemRoot", "SYSTEMROOT", "SystemDrive", "WINDIR", "COMSPEC", "PATHEXT",
+    "ProgramData", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432",
+    "INCLUDE", "LIB", "LIBPATH", "VCToolsInstallDir", "WindowsSdkDir", "RUSTUP_HOME",
 )
 
 

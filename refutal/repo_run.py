@@ -77,6 +77,8 @@ def redact_check_paths(value: str, job: Path, tools: Mapping[str, Path]) -> str:
     """Avoid exporting the resolved tool paths or private job directory."""
     replacements = {alias: f"<{name}>" for name, path in tools.items() for alias in (str(path), path.as_posix())}
     replacements.update({alias: "<job>" for alias in (str(job), job.as_posix())})
+    # Some Windows tools print backslash-escaped arguments in diagnostics.
+    replacements.update({alias.replace("\\", "\\\\"): label for alias, label in replacements.items()})
     for alias in sorted(replacements, key=len, reverse=True):
         value = re.sub(re.escape(alias), replacements[alias], value, flags=re.IGNORECASE if os.name == "nt" else 0)
     return value

@@ -95,7 +95,9 @@ available for read-only planning, but checks report `skipped` until a reviewed
 offline recipe is available. CI exercises the C++ contract on a synthetic,
 dependency-free project. Ballot's optional Git dependency can be unavailable
 to a fresh private Cargo home even under `--offline`; in that case the
-adapter reports a build-stage error and does not fetch the dependency.
+adapter reports a build-stage error and does not fetch the dependency. On
+Windows use a Visual Studio developer command prompt for C/C++ and MSVC Rust
+builds so the Microsoft compiler, linker, SDK and NMake tools are available.
 
 ```sh
 refutal repo plan wiretap --workspace /path/to/local/projects --path Wiretap
