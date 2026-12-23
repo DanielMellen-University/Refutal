@@ -56,3 +56,22 @@ class LiteralGitHubOutputTests(unittest.TestCase):
         self.assertNotIn("\n", literal)
         self.assertIn(r"\x7c", literal)
         self.assertLessEqual(len(markdown_cell("x" * 400, limit=60)), 62)
+
+    def test_summary_lists_every_true_outcome_and_scope(self):
+        from refutal.github_advisory import render_summary
+        from test_advisory import finding
+
+        items = [
+            finding("proved", check="safe"),
+            finding("counterexample", check="unsafe"),
+            finding("error", check="unreadable", reason="trace input was not readable"),
+            finding("skipped", check="optional", reason="not checked"),
+        ]
+        rendered = render_summary(items)
+        for name in ("safe", "unsafe", "unreadable", "optional"):
+            self.assertIn(f"`{name}`", rendered)
+        self.assertIn("counterexample (warning)", rendered)
+        self.assertIn("step 2", rendered)
+        self.assertIn("observed_trace", rendered)
+        self.assertIn("1 proved, 1 counterexample, 1 error, 1 skipped", rendered)
+        self.assertIn("A skipped check was not verified", rendered)

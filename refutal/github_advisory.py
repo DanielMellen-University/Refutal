@@ -1,7 +1,9 @@
 """Render only the explicitly enabled, bounded GitHub Actions advice."""
 
-from .evidence import Finding
-from .report import advisory_warning
+from collections import Counter
+
+from .evidence import Finding, OUTCOMES
+from .report import advisory_warning, explain_finding
 
 
 MAX_ANNOTATIONS = 10
@@ -60,3 +62,29 @@ def markdown_cell(value: str, *, limit: int = 300) -> str:
     """Literal text in a GFM code span with no inline or table delimiters."""
     text = display_text(value, limit, fence_table=True)
     return "`" + (text or "-") + "`"
+
+
+def render_summary(findings: list[Finding]) -> str:
+    counts = Counter(item.outcome for item in findings)
+    lines = [
+        "### Refutal advisory report",
+        "",
+        "Counterexamples are warnings in this mode. Input or operational errors still fail. "
+        "A skipped check was not verified.",
+        "",
+        "| Check | Target | Outcome | Scope | Observed evidence |",
+        "| --- | --- | --- | --- | --- |",
+    ]
+    for item in findings:
+        # Keep canonical outcome labels separate from warnings and preserve all rows.
+        outcome = "counterexample (warning)" if item.outcome == "counterexample" else item.outcome
+        cells = (
+            markdown_cell(item.check, limit=120),
+            markdown_cell(item.target, limit=140),
+            markdown_cell(outcome, limit=80),
+            markdown_cell(item.scope, limit=80),
+            markdown_cell(explain_finding(item)),
+        )
+        lines.append("| " + " | ".join(cells) + " |")
+    lines.extend(["", "Summary: " + ", ".join(f"{counts[outcome]} {outcome}" for outcome in OUTCOMES) + "."])
+    return "\n".join(lines)
