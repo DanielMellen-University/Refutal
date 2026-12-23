@@ -46,3 +46,15 @@ class TlcWitnessTests(unittest.TestCase):
             replay_tlc(witness)
         witness["terminal"] = {"kind": "stutter", "index": 1}
         self.assertEqual(replay_tlc(witness).violation.step, 1)
+
+    def test_replay_rejects_unpaired_surrogates_without_transport_failure(self):
+        for field in ("case", "action", "changed"):
+            raw = deepcopy(self.witness)
+            if field == "case":
+                raw["case"] = chr(0xD800)
+            elif field == "action":
+                raw["states"][0]["action"] = chr(0xD800)
+            else:
+                raw["states"][0]["changed"]["x"] = chr(0xD800)
+            with self.subTest(field=field), self.assertRaisesRegex(InputError, "invalid Unicode"):
+                replay_tlc(raw)

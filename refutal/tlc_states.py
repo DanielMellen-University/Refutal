@@ -22,9 +22,16 @@ class TlcState:
     variables: dict[str, str]
 
 
+def _utf8_size(value: str) -> int:
+    try:
+        return len(value.encode("utf-8"))
+    except UnicodeEncodeError as exc:
+        raise InputError("invalid Unicode in TLC trace data") from exc
+
+
 def value_text(value: object) -> str:
     if (
-        not isinstance(value, str) or not value.strip() or len(value.encode("utf-8")) > MAX_VALUE_BYTES
+        not isinstance(value, str) or not value.strip() or _utf8_size(value) > MAX_VALUE_BYTES
         or any(ord(char) < 32 and char not in "\n\t" or ord(char) == 127 for char in value)
     ):
         raise InputError("malformed or oversized TLC variable value")
@@ -39,7 +46,7 @@ def variable_name(name: object) -> str:
 
 def action_text(value: object) -> str:
     if (
-        not isinstance(value, str) or not value or len(value.encode("utf-8")) > MAX_ACTION_BYTES
+        not isinstance(value, str) or not value or _utf8_size(value) > MAX_ACTION_BYTES
         or any(ord(char) < 32 or ord(char) == 127 for char in value)
     ):
         raise InputError("malformed or oversized TLC state action")

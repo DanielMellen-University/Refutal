@@ -78,6 +78,10 @@ def replay_tlc(raw: object) -> Result:
     ):
         raise InputError("invalid TLC witness schema")
     case = parse_name(raw["case"])
+    try:
+        case.encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise InputError("invalid Unicode in TLC witness case") from exc
     provenance = raw["model"]
     if not isinstance(provenance, dict) or set(provenance) != {"spec_sha256", "config_sha256", "jar_sha256", "timeout"}:
         raise InputError("TLC witness model provenance is incomplete")
