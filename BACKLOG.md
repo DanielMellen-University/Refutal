@@ -1,6 +1,6 @@
 # Refutal backlog
 
-- **RF-001**: Repo scaffold, backlog, lint/test CI, and the configured CLI runner.
+- **RF-001**: Repo scaffold, backlog, lint/test CI, and the configured CLI runner (done, #1).
 - **RF-002**: Common repo adapter interface and opt-in target integration.
 - **RF-003**: CBMC bounded model checking adapter.
 - **RF-004**: Kani bounded model checking adapter for Rust.
