@@ -2,3 +2,6 @@
 examples/cbmc/*.c text eol=lf
 # RF-004 example pin covers the exact Rust bytes on every test host.
 examples/kani/*.rs text eol=lf
+# RF-006 reviewed TLC inputs are byte-pinned across platforms.
+examples/tla/*.tla text eol=lf
+examples/tla/*.cfg text eol=lf

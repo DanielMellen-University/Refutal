@@ -1,0 +1,29 @@
+version = 1
+
+[[targets]]
+name = "synthetic-counter"
+repo = "local/tlc-counter"
+
+[[checks]]
+name = "sample-pass"
+target = "synthetic-counter"
+adapter = "tla"
+
+[checks.tla]
+spec = "Counter.tla"
+config = "Safe.cfg"
+spec_sha256 = "a02839398fd6e53fdfe59c046597d5757f11a216e532b397de3b9ad6804886d8"
+config_sha256 = "cda34b164fce93eb8ef1c96fb3b2d173820fead605915fd33fa7adf40d3f3e69"
+timeout = 30
+
+[[checks]]
+name = "sample-fail"
+target = "synthetic-counter"
+adapter = "tla"
+
+[checks.tla]
+spec = "Counter.tla"
+config = "Unsafe.cfg"
+spec_sha256 = "a02839398fd6e53fdfe59c046597d5757f11a216e532b397de3b9ad6804886d8"
+config_sha256 = "373f054cda722f072d0c5854411e0accf225c6c9c5ff5b13536742e798914f13"
+timeout = 30
