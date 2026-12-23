@@ -11,6 +11,7 @@ from .cbmc_model import CbmcModel, parse_cbmc_model
 from .jsonio import InputError, decode_json, read_document
 from .kani_model import KaniModel, parse_kani_model
 from .manifest import Case, parse_manifest, parse_name
+from .tlc_model import TlcModel, parse_tlc_model
 
 _CBMC_REPOS = {"danielmellen-university/relic", "danielmellen-university/wiretap"}
 _KANI_REPOS = {f"danielmellen-university/{name}" for name in ("bedrock", "ballot", "silicon")}
@@ -23,6 +24,7 @@ class ConfiguredCheck:
     case: Case
     cbmc: CbmcModel | None = None
     kani: KaniModel | None = None
+    tla: TlcModel | None = None
 
 
 def parse_config(raw: Any) -> tuple[ConfiguredCheck, ...]:
@@ -46,9 +48,9 @@ def parse_config(raw: Any) -> tuple[ConfiguredCheck, ...]:
     checks = raw["checks"]
     if not isinstance(checks, list) or not 1 <= len(checks) <= 256:
         raise InputError("checks must be an array of 1 to 256 check tables")
-    normalized_cases, target_repos, models, rust_models = [], [], [], []
+    normalized_cases, target_repos, models, rust_models, tla_models = [], [], [], [], []
     for index, check in enumerate(checks):
-        if not isinstance(check, dict) or not set(check) <= {"name", "target", "adapter", "trace", "rules", "skip", "cbmc", "kani"}:
+        if not isinstance(check, dict) or not set(check) <= {"name", "target", "adapter", "trace", "rules", "skip", "cbmc", "kani", "tla"}:
             raise InputError(f"check {index}: unknown field or not a table")
         target = check.get("target")
         if not isinstance(target, str) or target not in repos:
@@ -65,14 +67,20 @@ def parse_config(raw: Any) -> tuple[ConfiguredCheck, ...]:
             rust_models.append(parse_kani_model(check["kani"]))
         else:
             rust_models.append(None)
-        fields = {key: val for key, val in check.items() if key not in ("target", "rules", "cbmc", "kani")}
+        if "tla" in check:
+            if check.get("adapter") != "tla":
+                raise InputError(f"check {index}: TLC models require the tla adapter")
+            tla_models.append(parse_tlc_model(check["tla"]))
+        else:
+            tla_models.append(None)
+        fields = {key: val for key, val in check.items() if key not in ("target", "rules", "cbmc", "kani", "tla")}
         if "rules" in check:
             fields["checks"] = check["rules"]
         normalized_cases.append(fields)
         target_repos.append(repos[target])
     cases = parse_manifest({"version": raw["version"], "cases": normalized_cases})
-    return tuple(ConfiguredCheck(repo, case, c, rust) for repo, case, c, rust in zip(
-        target_repos, cases, models, rust_models,
+    return tuple(ConfiguredCheck(repo, case, c, rust, tla) for repo, case, c, rust, tla in zip(
+        target_repos, cases, models, rust_models, tla_models,
     ))
 
 
