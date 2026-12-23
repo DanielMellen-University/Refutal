@@ -38,6 +38,8 @@ class TlcProcessTests(unittest.TestCase):
                 self.assertEqual(argv[-3:], ("-config", "Safe.cfg", "Toy.tla"))
                 self.assertEqual(argv[argv.index("-workers") + 1], "1")
                 self.assertIn("-tool", argv)
+                self.assertIn("-Dutil.ExecutionStatisticsCollector.id=NO_STATISTICS", argv)
+                self.assertEqual((Path(env["HOME"]) / ".tlaplus" / "esc.txt").read_bytes(), b"NO_STATISTICS\n")
                 self.assertNotIn("-continue", argv)
                 self.assertEqual(timeout, 30)
                 for key in inherited.keys() - {"TMPDIR", "TEMP"}:

@@ -14,6 +14,11 @@ def _environment(work: Path, inherited: Mapping[str, str]) -> dict[str, str]:
     home, scratch = work / "home", work / "tmp"
     home.mkdir()
     scratch.mkdir()
+    # TLC can perform an organization-level DNS lookup even with an empty
+    # home. The opt-out file is read before that path in TLC 1.8.0.
+    settings = home / ".tlaplus"
+    settings.mkdir()
+    (settings / "esc.txt").write_bytes(b"NO_STATISTICS\n")
     env = {key: inherited[key] for key in ("SystemRoot", "SYSTEMROOT", "WINDIR") if inherited.get(key)}
     env.update(
         HOME=str(home), USERPROFILE=str(home),
@@ -37,7 +42,8 @@ def invoke_tlc(root: Path, model: TlcModel, source: TlcSource, installed: Instal
         argv = (
             str(installed.java), "-Xmx256m", "-XX:+UseParallelGC", "-Dfile.encoding=UTF-8",
             "-Duser.language=en", "-Duser.country=US", f"-Duser.home={env['HOME']}",
-            f"-Djava.io.tmpdir={env['TMPDIR']}", "-cp", str(jar), "tlc2.TLC", "-tool",
+            f"-Djava.io.tmpdir={env['TMPDIR']}", "-Dutil.ExecutionStatisticsCollector.id=NO_STATISTICS",
+            "-cp", str(jar), "tlc2.TLC", "-tool",
             "-workers", "1", "-seed", "0", "-fp", "0", "-checkpoint", "0",
             "-metadir", str(work / "states"), "-noGenerateSpecTE", "-noGenerateSpecTEBin",
             "-config", config, spec,
