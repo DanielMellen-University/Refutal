@@ -5,6 +5,7 @@ from typing import Any
 
 from .jsonio import InputError
 from .kani_options import harness_name
+from .kani_properties import KaniProperty
 
 MAX_CONCRETE_GROUPS = 64
 MAX_CONCRETE_BYTES = 2048
@@ -30,7 +31,7 @@ def concrete_values(raw: Any) -> tuple[tuple[int, ...], ...] | None:
     return tuple(result)
 
 
-def extract_concrete(stdout: str, name: str) -> tuple[tuple[int, ...], ...] | None:
+def extract_concrete(stdout: str, name: str, failure: KaniProperty) -> tuple[tuple[int, ...], ...] | None:
     identifier = harness_name(name)
     lines = stdout.splitlines()
     marker = f"Concrete playback unit test for `{identifier}`:"
@@ -43,7 +44,13 @@ def extract_concrete(stdout: str, name: str) -> tuple[tuple[int, ...], ...] | No
     end = next((i for i in range(index + 2, min(index + 220, len(lines))) if lines[i] == "```"), None)
     if end is None:
         return None
-    code = [line.strip() for line in lines[index + 2:end] if line.strip() and not line.lstrip().startswith("//")]
+    block = lines[index + 2:end]
+    # This is the exact upstream Kani 0.69.0 documentation marker.
+    labels = [line.strip() for line in block if line.lstrip().startswith("/// Check for ")]
+    expected = f'/// Check for `{failure.kind}`: "{failure.description}"'
+    if labels != [expected]:
+        return None
+    code = [line.strip() for line in block if line.strip() and not line.lstrip().startswith("//")]
     signature = rf"fn kani_concrete_playback_{re.escape(identifier)}_[0-9]{{1,20}}\(\) \{{"
     if (
         len(code) < 6 or code[0] != "#[test]" or re.fullmatch(signature, code[1]) is None

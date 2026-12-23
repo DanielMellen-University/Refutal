@@ -77,7 +77,7 @@ def _verify(root: Path, source: str, case: str, name: str, model: KaniModel, ins
         failure = counterexample(case, model, verdict.failure)
         witness = None
         if capture:
-            groups = extract_concrete(process.output, name) if verdict.playback_available else None
+            groups = extract_concrete(process.output, name, verdict.failure) if verdict.playback_available else None
             witness = build_kani_witness(case, name, model, export.target, verdict.failure, groups)
         return KaniRecord(replace(failure, reason=verdict.reason), _elapsed(started), witness, KANI_VERSION)
     except (InputError, OSError) as exc:
