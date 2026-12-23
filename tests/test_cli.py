@@ -64,3 +64,20 @@ class CliTests(unittest.TestCase):
         self.assertEqual(json.loads(good.stdout)["results"][0]["violation"]["step"], 0)
         self.assertEqual(bad.returncode, 2)
         self.assertIn("does not reproduce", bad.stderr)
+
+    def test_generated_witness_is_replayable_and_existing_file_is_not_overwritten(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = failing_manifest(root)
+            witness = root / "counterexample.json"
+            original = invoke("check", path, "--witness", witness, "--json")
+            self.assertEqual(original.returncode, 0, original.stderr)
+            captured = witness.read_bytes()
+            second = invoke("check", path, "--witness", witness)
+            self.assertEqual(second.returncode, 2)
+            self.assertEqual(witness.read_bytes(), captured)
+            path.unlink()
+            (root / "state.json").unlink()
+            repeated = invoke("replay", witness, "--json")
+        self.assertEqual(repeated.returncode, 0, repeated.stderr)
+        self.assertEqual(json.loads(original.stdout), json.loads(repeated.stdout))
