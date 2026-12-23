@@ -55,3 +55,12 @@ class CbmcConfigTests(unittest.TestCase):
         self.assertEqual(proved[0].scope, "bounded_cbmc")
         self.assertEqual(proved[0].tool_versions["cbmc"], "CBMC 6.0.0")
         self.assertEqual(read_findings(json.loads(findings_json(proved))), proved)
+
+    def test_proof_report_describes_the_model_bound_not_trace_length(self):
+        from refutal.evidence import Finding
+        from refutal.report import explain_finding
+
+        finding = Finding("bounded", "Wiretap", "proved", 0.0, {}, "bounded_cbmc", 0, None, "CBMC verified at unwind 6")
+        explanation = explain_finding(finding)
+        self.assertIn("unwind 6", explanation)
+        self.assertNotIn("0 observed steps", explanation)

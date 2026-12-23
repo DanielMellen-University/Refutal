@@ -15,7 +15,7 @@ def render_text(results: list[Result]) -> str:
         summary = f"{_VERDICTS[result.status]} {ascii(result.name)}"
         if result.violation is not None:
             hit = result.violation
-            summary += f": step {hit.step}, invariant {ascii(hit.invariant)}: {hit.detail}"
+            summary += f": step {hit.step}, invariant {ascii(hit.invariant)}: {_one_line(hit.detail)}"
         elif result.status == "pass":
             summary += f": {result.inspected_steps} observed steps"
         elif result.reason:
@@ -40,6 +40,9 @@ def explain_finding(finding: Finding) -> str:
         hit = finding.counterexample
         return f"{prefix}: step {hit.step}, {ascii(hit.invariant)}: {_one_line(hit.detail)}"
     if finding.outcome == "proved":
+        if finding.scope == "bounded_cbmc":
+            reason = finding.reason or "CBMC verified the configured properties within its model bounds"
+            return f"{prefix}: {_one_line(reason)}"
         return f"{prefix}: all {finding.observed_steps} observed steps satisfied the configured checks"
     return f"{prefix}: {finding.outcome}" + (f" ({_one_line(finding.reason)})" if finding.reason else "")
 
