@@ -32,7 +32,10 @@ class CbmcCliTests(unittest.TestCase):
         from test_cbmc_output import PROPERTY_ROW, transcript
         from test_cbmc_trace import TRACE
 
-        solver_doc = transcript([{**PROPERTY_ROW, "status": "FAILURE", "trace": TRACE}], "failure")
+        solver_doc = transcript([
+            {**PROPERTY_ROW, "property": "other.unwind.0", "status": "FAILURE"},
+            {**PROPERTY_ROW, "status": "FAILURE", "trace": TRACE},
+        ], "failure")
         args = ["run", "--config", str(CONFIG), "--check", "sample-fail", "--strict", "--json"]
         with TemporaryDirectory() as directory:
             witness = Path(directory) / "counterexample.json"
@@ -65,6 +68,9 @@ class CbmcCliTests(unittest.TestCase):
             decoded = json.loads(sink.getvalue())
             self.assertEqual(json.loads(report.read_text(encoding="utf-8")), decoded)
             self.assertEqual(decoded["results"][0]["outcome"], "counterexample")
+            self.assertIn("verification is incomplete", decoded["results"][0]["reason"])
+            explained = invoke("explain", report)
+            self.assertIn("verification is incomplete", explained.stdout)
             replayed = invoke("replay", witness, "--json")
             self.assertEqual(replayed.returncode, 0, replayed.stderr)
             self.assertEqual(json.loads(replayed.stdout)["results"][0]["violation"],

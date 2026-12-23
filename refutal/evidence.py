@@ -53,11 +53,14 @@ def run_config(
         capture = collect_witness and witness is None
         versions = {"refutal": __version__, "python": platform.python_version()}
         scope = "observed_trace" if entry.case.adapter == "trace" else "not_run"
+        scope_note = None
         if entry.cbmc is not None and entry.case.skip is None:
             if not allow_cbmc:
                 result, captured = Result(entry.case.name, "skip", reason="CBMC needs explicit --allow-cbmc"), None
             else:
-                result, captured, program = run_cbmc(path, entry.case.name, entry.cbmc, os.environ, collect_witness=capture)
+                result, captured, program, scope_note = run_cbmc(
+                    path, entry.case.name, entry.cbmc, os.environ, collect_witness=capture,
+                )
                 if program is not None:
                     scope = "bounded_cbmc"
                     versions["cbmc"] = program
@@ -69,7 +72,8 @@ def run_config(
         findings.append(Finding(
             result.name, entry.target, _STATUS[result.status], duration, versions,
             scope,
-            result.inspected_steps, result.violation, result.reason,
+            result.inspected_steps, result.violation,
+            f"{result.reason}; {scope_note}" if scope_note is not None else result.reason,
         ))
         if captured is not None:
             witness = captured

@@ -41,7 +41,7 @@ class CbmcConfigTests(unittest.TestCase):
 
         checks = parse_config(self.config())
         with patch("refutal.evidence.run_cbmc", return_value=(Result("bounded", "pass", reason="unwind 5"),
-                                                              None, "CBMC 6.0.0")) as run:
+                                                              None, "CBMC 6.0.0", None)) as run:
             blocked, witness = run_config(Path("refutal.toml"), checks)
             self.assertEqual(blocked[0].outcome, "skipped")
             self.assertEqual(blocked[0].scope, "not_run")

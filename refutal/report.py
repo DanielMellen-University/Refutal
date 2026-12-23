@@ -38,7 +38,10 @@ def explain_finding(finding: Finding) -> str:
     prefix = f"{ascii(finding.check)} on {ascii(finding.target)}"
     if finding.counterexample is not None:
         hit = finding.counterexample
-        return f"{prefix}: step {hit.step}, {ascii(hit.invariant)}: {_one_line(hit.detail)}"
+        detail = f"{prefix}: step {hit.step}, {ascii(hit.invariant)}: {_one_line(hit.detail)}"
+        if finding.scope == "bounded_cbmc" and finding.reason:
+            detail += f" ({_one_line(finding.reason)})"
+        return detail
     if finding.outcome == "proved":
         if finding.scope == "bounded_cbmc":
             reason = finding.reason or "CBMC verified the configured properties within its model bounds"

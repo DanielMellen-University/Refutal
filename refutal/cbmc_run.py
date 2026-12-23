@@ -15,12 +15,12 @@ from .runner import Result
 
 def run_cbmc(
     config: Path, name: str, model: CbmcModel, inherited: Mapping[str, str], *, collect_witness: bool,
-) -> tuple[Result, dict | None, str | None]:
+) -> tuple[Result, dict | None, str | None, str | None]:
     try:
         root = config.absolute().parent.resolve(strict=True)
         tool = find_cbmc(root, inherited.get("PATH", ""))
         if tool is None:
-            return Result(name, "skip", reason=CBMC.unavailable()), None, None
+            return Result(name, "skip", reason=CBMC.unavailable()), None, None, None
         process = invoke_cbmc(config, model, tool, inherited)
         if process.message is not None or process.exit_code is None:
             raise InputError(process.message or "CBMC process could not start")
@@ -29,10 +29,10 @@ def run_cbmc(
         output = decode_cbmc_output(process.output, model.source)
         verdict = classify_cbmc(output, process.exit_code, model.options.unwind)
         if verdict.failed is None:
-            return Result(name, verdict.status, reason=verdict.reason), None, output.program
+            return Result(name, verdict.status, reason=verdict.reason), None, output.program, verdict.scope_note
         found = cbmc_counterexample(name, model.source, verdict.failed, verdict.reason)
         witness = build_cbmc_witness(model, output.program, found) if collect_witness else None
-        return found.result, witness, output.program
+        return found.result, witness, output.program, verdict.scope_note
     except (InputError, OSError) as exc:
         detail = str(exc) if isinstance(exc, InputError) else exc.strerror or type(exc).__name__
-        return Result(name, "error", reason=detail), None, None
+        return Result(name, "error", reason=detail), None, None, None

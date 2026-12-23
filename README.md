@@ -163,8 +163,10 @@ Select from `bounds`, `pointer`, `overflow` (signed and unsigned), and
 `assertions`; all four are enabled by default. There are no arbitrary extra
 tool flags. Review changes to the model before updating its digest.
 
-A missing CBMC or incomplete unwind produces a clear skip, not a proof.
-Other invocation or parsing failures are errors. A completed proof applies
+A missing CBMC or an unwind limit without a valid model counterexample
+produces a clear skip, not a proof. A model counterexample is still reported
+when a separate branch exceeds its unwind bound; the full verification is
+then marked incomplete. Other invocation or parsing failures are errors. A completed proof applies
 only to the checked properties under the selected model, bound and assumptions;
 it is not a proof about all repository code. Counterexamples preserve inputs,
 ordered trace events and the failing line. Replay validates and reproduces the

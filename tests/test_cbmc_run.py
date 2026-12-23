@@ -25,11 +25,11 @@ class CbmcRunTests(unittest.TestCase):
             return result
 
     def test_success_and_counterexample_normalize_to_refutal_results(self):
-        result, witness, version = self.exercise(ProcessResult((), 0, None, transcript([PROPERTY_ROW])))
+        result, witness, version, note = self.exercise(ProcessResult((), 0, None, transcript([PROPERTY_ROW])))
         self.assertEqual(result.status, "pass")
         self.assertIsNone(witness)
         self.assertEqual(version, "CBMC 6.0.0")
-        result, witness, version = self.exercise(ProcessResult((), 10, None, transcript([
+        result, witness, version, note = self.exercise(ProcessResult((), 10, None, transcript([
             {**PROPERTY_ROW, "status": "FAILURE", "trace": TRACE},
         ], "failure")))
         self.assertEqual(result.status, "fail")
@@ -37,7 +37,7 @@ class CbmcRunTests(unittest.TestCase):
         self.assertEqual(version, "CBMC 6.0.0")
 
     def test_missing_tool_and_process_errors_do_not_create_witnesses(self):
-        missing, witness, _ = self.exercise()
+        missing, witness, _, _ = self.exercise()
         self.assertEqual(missing.status, "skip")
         self.assertIn("install CBMC", missing.reason)
         self.assertIsNone(witness)
@@ -46,7 +46,18 @@ class CbmcRunTests(unittest.TestCase):
             ProcessResult((), -9, "command timed out", ""),
             ProcessResult((), 10, None, "{}"),
         ):
-            result, witness, version = self.exercise(process)
+            result, witness, version, note = self.exercise(process)
             self.assertEqual(result.status, "error")
             self.assertIsNone(witness)
             self.assertIsNone(version)
+            self.assertIsNone(note)
+
+    def test_incomplete_scope_is_separate_from_replayable_result(self):
+        result, witness, _, note = self.exercise(ProcessResult((), 10, None, transcript([
+            {**PROPERTY_ROW, "property": "other.unwind.0", "status": "FAILURE"},
+            {**PROPERTY_ROW, "status": "FAILURE", "trace": TRACE},
+        ], "failure")))
+        self.assertEqual(result.status, "fail")
+        self.assertIn("verification is incomplete", note)
+        self.assertEqual(replay_cbmc(witness), result)
+        self.assertNotIn("incomplete", result.reason)
