@@ -45,3 +45,22 @@ class CliTests(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout)["results"][0]["status"], "error")
         self.assertEqual(missing.returncode, 2)
         self.assertIn("input error", missing.stderr)
+
+    def test_replay_success_is_reproduced_failure_not_process_failure(self):
+        raw = {
+            "version": 1, "case": "queue",
+            "checks": [{"name": "capacity", "rule": "integer_range", "field": "size", "minimum": 0, "maximum": 3}],
+            "states": [{"size": 4}],
+            "violation": {"step": 0, "invariant": "capacity", "detail": "expected integer 'size' in [0, 3], got 4"},
+        }
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "witness.json"
+            path.write_text(json.dumps(raw), encoding="utf-8")
+            good = invoke("replay", path, "--json")
+            raw["states"][0]["size"] = 2
+            path.write_text(json.dumps(raw), encoding="utf-8")
+            bad = invoke("replay", path)
+        self.assertEqual(good.returncode, 0, good.stderr)
+        self.assertEqual(json.loads(good.stdout)["results"][0]["violation"]["step"], 0)
+        self.assertEqual(bad.returncode, 2)
+        self.assertIn("does not reproduce", bad.stderr)
