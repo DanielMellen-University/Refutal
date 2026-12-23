@@ -39,12 +39,13 @@ def explain_finding(finding: Finding) -> str:
     if finding.counterexample is not None:
         hit = finding.counterexample
         detail = f"{prefix}: step {hit.step}, {ascii(hit.invariant)}: {_one_line(hit.detail)}"
-        if finding.scope == "bounded_cbmc" and finding.reason:
+        if finding.scope in ("bounded_cbmc", "bounded_kani") and finding.reason:
             detail += f" ({_one_line(finding.reason)})"
         return detail
     if finding.outcome == "proved":
-        if finding.scope == "bounded_cbmc":
-            reason = finding.reason or "CBMC verified the configured properties within its model bounds"
+        if finding.scope in ("bounded_cbmc", "bounded_kani"):
+            tool = "Kani" if finding.scope == "bounded_kani" else "CBMC"
+            reason = finding.reason or f"{tool} verified the configured properties within its model bounds"
             return f"{prefix}: {_one_line(reason)}"
         return f"{prefix}: all {finding.observed_steps} observed steps satisfied the configured checks"
     return f"{prefix}: {finding.outcome}" + (f" ({_one_line(finding.reason)})" if finding.reason else "")

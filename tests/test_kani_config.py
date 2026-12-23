@@ -25,3 +25,29 @@ class KaniConfigTests(unittest.TestCase):
         cfg["checks"][0].pop("kani")
         check, = parse_config(cfg)
         self.assertIsNone(check.kani)
+
+    def test_run_cfg_is_read_only_by_default_and_round_trips_bounded_kani_findings(self):
+        import json
+        from pathlib import Path
+        from unittest.mock import patch
+
+        from refutal.evidence import findings_json, read_findings, run_config
+        from refutal.kani_run import KaniRecord
+        from refutal.report import explain_finding
+        from refutal.runner import Result
+
+        check, = parse_config(kani_config())
+        record = KaniRecord(Result("bounded-rust::check", "pass", reason="Kani verified at unwind 3"),
+                            1.0, program="0.69.0")
+        with patch("refutal.evidence.run_kani", return_value=(record,)) as native:
+            blocked, _ = run_config(Path("refutal.toml"), (check,))
+            self.assertIn("--allow-kani", blocked[0].reason)
+            native.assert_not_called()
+            findings, _ = run_config(Path("refutal.toml"), (check,), allow_kani=True)
+            native.assert_called_once()
+        self.assertEqual(findings[0].outcome, "proved")
+        self.assertEqual(findings[0].scope, "bounded_kani")
+        self.assertIn("unwind 3", explain_finding(findings[0]))
+        self.assertEqual(read_findings(json.loads(findings_json(findings))), findings)
+        with self.assertRaisesRegex(InputError, "select fewer"):
+            run_config(Path("refutal.toml"), (check, check, check), allow_kani=True)
