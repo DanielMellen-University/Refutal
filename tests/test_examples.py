@@ -27,3 +27,11 @@ class ExampleTests(unittest.TestCase):
         self.assertEqual(json.loads(failed.stdout), json.loads(replayed.stdout))
         self.assertEqual(exported["violation"]["step"], 2)
         self.assertEqual(len(exported["states"]), 3)
+
+    def test_default_toml_config_has_fully_local_positive_and_negative_cases(self):
+        config = EXAMPLES.parents[1] / "refutal.toml"
+        result = verify("run", "--config", config, "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        rows = json.loads(result.stdout)["results"]
+        self.assertEqual([row["check"] for row in rows], ["queue-safe", "queue-counterexample"])
+        self.assertEqual([row["outcome"] for row in rows], ["proved", "counterexample"])
