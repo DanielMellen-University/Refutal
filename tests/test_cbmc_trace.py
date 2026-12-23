@@ -26,3 +26,9 @@ class CbmcTraceTests(unittest.TestCase):
         for raw in bad_inputs:
             with self.subTest(raw=raw), self.assertRaises(InputError):
                 normalize_trace(raw, "examples/fail.c", PROPERTY)
+
+    def test_keeps_loop_head_events_in_input_order(self):
+        event = {"stepType": "loop-head", "thread": 0, "sourceLocation": {"file": "model.c", "line": "4"}}
+        steps = normalize_trace([event, event, *TRACE], "harness.c", PROPERTY)
+        self.assertEqual([step["stepType"] for step in steps[:2]], ["loop-head", "loop-head"])
+        self.assertEqual(trace_inputs(steps)[0]["step"], 3)

@@ -58,8 +58,8 @@ def run_config(
                 result, captured = Result(entry.case.name, "skip", reason="CBMC needs explicit --allow-cbmc"), None
             else:
                 result, captured, program = run_cbmc(path, entry.case.name, entry.cbmc, os.environ, collect_witness=capture)
-                scope = "bounded_cbmc"
                 if program is not None:
+                    scope = "bounded_cbmc"
                     versions["cbmc"] = program
         else:
             result, captured = run_case(path, entry.case, collect_witness=capture)

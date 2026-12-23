@@ -8,7 +8,7 @@ from .cbmc_values import evidence_value
 from .jsonio import InputError
 
 MAX_TRACE_STEPS = 256
-_KINDS = {"input", "assignment", "failure", "location-only", "function-call", "function-return", "output"}
+_KINDS = {"input", "assignment", "failure", "location-only", "loop-head", "function-call", "function-return", "output"}
 
 
 def trace_text(raw: Any, label: str) -> str:

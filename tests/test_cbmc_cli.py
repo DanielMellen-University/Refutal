@@ -42,7 +42,9 @@ class CbmcCliTests(unittest.TestCase):
                 sink = StringIO()
                 with redirect_stdout(sink):
                     self.assertEqual(main(args + ["--allow-cbmc"]), 0)
-                self.assertIn("missing tool", json.loads(sink.getvalue())["results"][0]["reason"])
+                skipped, = json.loads(sink.getvalue())["results"]
+                self.assertIn("missing tool", skipped["reason"])
+                self.assertEqual(skipped["scope"], "not_run")
                 self.assertFalse(witness.exists())
                 run.assert_not_called()
             report.unlink()
