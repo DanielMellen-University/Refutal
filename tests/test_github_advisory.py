@@ -34,3 +34,13 @@ class LiteralGitHubOutputTests(unittest.TestCase):
         self.assertIn(r"\x0d\x0a", line)
         self.assertNotIn("\n", line)
         self.assertNotIn("##[", line)
+
+    def test_annotation_cap_reports_the_omitted_counterexamples(self):
+        from refutal.github_advisory import MAX_ANNOTATIONS, annotations
+        from test_advisory import finding
+
+        self.assertEqual(annotations([finding("proved"), finding("skipped"), finding("error")]), ())
+        rows = annotations([finding("counterexample")] * 20)
+        self.assertEqual(len(rows), MAX_ANNOTATIONS)
+        self.assertTrue(all(row.startswith("::warning title=Refutal advisory::") for row in rows))
+        self.assertIn("11 additional counterexamples", rows[-1])

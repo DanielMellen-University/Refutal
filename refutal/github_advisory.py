@@ -1,5 +1,9 @@
 """Render only the explicitly enabled, bounded GitHub Actions advice."""
 
+from .evidence import Finding
+from .report import advisory_warning
+
+
 MAX_ANNOTATIONS = 10
 MAX_ANNOTATION_TEXT = 768
 
@@ -39,3 +43,14 @@ def escape_annotation_data(text: str) -> str:
 def warning_annotation(message: str) -> str:
     bounded = display_text(protect_log_text(message), MAX_ANNOTATION_TEXT)
     return "::warning title=Refutal advisory::" + escape_annotation_data(bounded)
+
+
+def annotations(findings: list[Finding]) -> tuple[str, ...]:
+    failures = [item for item in findings if item.outcome == "counterexample"]
+    if len(failures) <= MAX_ANNOTATIONS:
+        return tuple(warning_annotation(advisory_warning(item)) for item in failures)
+    shown = MAX_ANNOTATIONS - 1
+    return (
+        *(warning_annotation(advisory_warning(item)) for item in failures[:shown]),
+        warning_annotation(f"{len(failures) - shown} additional counterexamples; see the full Refutal report."),
+    )
