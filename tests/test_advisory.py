@@ -6,6 +6,7 @@ import unittest
 from refutal.advisory import RunMode, completed_exit
 from refutal.evidence import Finding
 from refutal.runner import Violation
+from refutal.report import summarize_findings
 
 
 def finding(outcome: str, **overrides) -> Finding:
@@ -37,3 +38,13 @@ class AdvisoryExitTests(unittest.TestCase):
         self.assertEqual(completed_exit(rows, RunMode.NORMAL), 0)
         self.assertEqual(completed_exit(rows, RunMode.ADVISORY), 0)
         self.assertEqual(completed_exit(rows[:2], RunMode.STRICT), 0)
+
+    def test_warning_keeps_observed_violation_and_counts(self):
+        rows = [finding("counterexample"), finding("proved"), finding("skipped", reason="not enabled")]
+        plain = summarize_findings(rows)
+        advisory = summarize_findings(rows, advisory=True)
+        self.assertNotIn("WARNING", plain)
+        self.assertIn("WARNING COUNTEREXAMPLE", advisory)
+        self.assertIn("step 2, 'capacity': size exceeds the configured range", advisory)
+        self.assertIn("all 3 observed steps satisfied the configured checks", advisory)
+        self.assertIn("1 proved, 1 counterexample, 0 error, 1 skipped", advisory)
