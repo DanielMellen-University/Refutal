@@ -8,6 +8,7 @@ import sys
 from .config import read_config
 from .evidence import findings_json, read_findings, run_config
 from .jsonio import InputError, MAX_DOCUMENT_BYTES, decode_json, load_json
+from .repo_cli import add_repo_arguments, repository_command
 from .report import explain_finding, render_json, render_text, summarize_findings
 from .suite import run_manifest
 from .witness import replay
@@ -42,12 +43,15 @@ def _parser() -> argparse.ArgumentParser:
 
     report = commands.add_parser("report", help="summarize saved JSON results by target")
     report.add_argument("file", type=Path)
+    add_repo_arguments(commands.add_parser("repo", help="plan or check explicitly selected local projects"))
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
+        if args.command == "repo":
+            return repository_command(args)
         if args.command in ("run", "list", "explain", "report"):
             return _configured_command(args)
         render = render_json if args.json else render_text
