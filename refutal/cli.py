@@ -1,0 +1,130 @@
+"""Command-line entry point for local verification."""
+
+import argparse
+import json
+from pathlib import Path
+import sys
+
+from .config import read_config
+from .evidence import findings_json, read_findings, run_config
+from .jsonio import InputError, MAX_DOCUMENT_BYTES, decode_json, load_json
+from .report import explain_finding, render_json, render_text, summarize_findings
+from .suite import run_manifest
+from .witness import replay
+
+
+def _parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="refutal", description="Check invariants on observed traces.")
+    commands = parser.add_subparsers(dest="command", required=True)
+    check = commands.add_parser("check", help="run cases from a local manifest")
+    check.add_argument("manifest", type=Path)
+    check.add_argument("--json", action="store_true", help="emit a machine-readable report")
+    check.add_argument("--witness", type=Path, help="write the first failing case witness to a new file")
+    check.add_argument("--strict", action="store_true", help="exit 1 on a reported invariant violation")
+    witness = commands.add_parser("replay", help="reproduce a recorded witness without source files")
+    witness.add_argument("witness", type=Path)
+    witness.add_argument("--json", action="store_true", help="emit a machine-readable report")
+    run = commands.add_parser("run", help="run checks from refutal.toml")
+    run.add_argument("--config", type=Path, default=Path("refutal.toml"))
+    run.add_argument("--check", action="append", help="run a named check; repeat to select several")
+    run.add_argument("--json", action="store_true", help="emit versioned results on stdout")
+    run.add_argument("--output", type=Path, help="write results to a new JSON file")
+    run.add_argument("--witness", type=Path, help="write the first failing case witness to a new file")
+    run.add_argument("--strict", action="store_true", help="exit 1 for a counterexample")
+
+    listing = commands.add_parser("list", help="list configured checks without running them")
+    listing.add_argument("--config", type=Path, default=Path("refutal.toml"))
+    listing.add_argument("--json", action="store_true")
+
+    explain = commands.add_parser("explain", help="explain a saved result or replay witness")
+    explain.add_argument("file", type=Path)
+    explain.add_argument("--check", help="explain only the named check from a saved report")
+
+    report = commands.add_parser("report", help="summarize saved JSON results by target")
+    report.add_argument("file", type=Path)
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    try:
+        if args.command in ("run", "list", "explain", "report"):
+            return _configured_command(args)
+        render = render_json if args.json else render_text
+        if args.command == "replay":
+            result = replay(load_json(args.witness))
+            print(render([result]))
+            return 0
+        run = run_manifest(args.manifest, collect_witness=args.witness is not None)
+        if args.witness is not None and run.witness is not None:
+            _write_witness(args.witness, run.witness)
+    except (InputError, OSError) as exc:
+        print(f"Refutal input error: {ascii(str(exc))}", file=sys.stderr)
+        return 2
+    print(render(run.results))
+    if any(result.status == "error" for result in run.results):
+        return 2
+    if args.strict and any(result.status == "fail" for result in run.results):
+        return 1
+    return 0
+
+
+def _write_witness(path: Path, value: dict) -> None:
+    try:
+        payload = (json.dumps(value, sort_keys=True, allow_nan=False, separators=(",", ":")) + "\n").encode("utf-8")
+        decode_json(payload)
+    except (ValueError, RecursionError) as exc:
+        raise InputError(f"witness cannot be replayed: {exc}") from exc
+    with path.open("xb") as target:
+        target.write(payload)
+
+
+def _configured_command(args: argparse.Namespace) -> int:
+    if args.command in ("run", "list"):
+        checks = read_config(args.config)
+        if args.command == "list":
+            rows = [{"check": item.case.name, "target": item.target, "adapter": item.case.adapter} for item in checks]
+            if args.json:
+                print(json.dumps({"version": 1, "checks": rows}, sort_keys=True))
+            else:
+                for row in rows:
+                    print(f"{ascii(row['check'])} : {ascii(row['target'])} ({ascii(row['adapter'])})")
+            return 0
+
+        findings, witness = run_config(args.config, checks, selected=args.check, collect_witness=args.witness is not None)
+        report = findings_json(findings)
+        if args.output is not None:
+            _write_new_json(args.output, report)
+        if args.witness is not None and witness is not None:
+            _write_witness(args.witness, witness)
+        print(report if args.json else summarize_findings(findings))
+        if any(item.outcome == "error" for item in findings):
+            return 2
+        return int(args.strict and any(item.outcome == "counterexample" for item in findings))
+
+    raw = load_json(args.file)
+    if args.command == "explain" and isinstance(raw, dict) and "case" in raw:
+        result = replay(raw)
+        if args.check is not None and args.check != result.name:
+            raise InputError(f"no matching check {args.check!r}")
+        print(render_text([result]))
+        return 0
+
+    findings = read_findings(raw)
+    if args.command == "report":
+        print(summarize_findings(findings))
+    else:
+        selected = [item for item in findings if args.check is None or item.check == args.check]
+        if not selected:
+            raise InputError("no matching checks in saved results")
+        for item in selected:
+            print(explain_finding(item))
+    return 0
+
+
+def _write_new_json(path: Path, text: str) -> None:
+    payload = (text + "\n").encode("utf-8")
+    if len(payload) > MAX_DOCUMENT_BYTES:
+        raise InputError("output is too large to read back")
+    with path.open("xb") as output:
+        output.write(payload)

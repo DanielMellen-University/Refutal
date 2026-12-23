@@ -1,0 +1,60 @@
+version = 1
+
+# Target declarations are labels only. This release never clones repositories.
+[[targets]]
+name = "demo"
+repo = "DanielMellen-University/Refutal"
+
+[[targets]]
+name = "relic"
+repo = "DanielMellen-University/Relic"
+
+[[targets]]
+name = "wiretap"
+repo = "DanielMellen-University/Wiretap"
+
+[[targets]]
+name = "bedrock"
+repo = "DanielMellen-University/Bedrock"
+
+[[targets]]
+name = "ballot"
+repo = "DanielMellen-University/Ballot"
+
+[[targets]]
+name = "silicon"
+repo = "DanielMellen-University/Silicon"
+
+[[targets]]
+name = "monolith"
+repo = "DanielMellen-University/MONOLITH"
+
+[[targets]]
+name = "m0n0lith-2"
+repo = "DanielMellen-University/M0N0LITH-2"
+
+[[checks]]
+name = "queue-safe"
+target = "demo"
+adapter = "trace"
+trace = "examples/queue/safe-trace.json"
+
+[[checks.rules]]
+name = "capacity"
+rule = "integer_range"
+field = "size"
+minimum = 0
+maximum = 3
+
+[[checks]]
+name = "queue-counterexample"
+target = "demo"
+adapter = "trace"
+trace = "examples/queue/violation-trace.json"
+
+[[checks.rules]]
+name = "capacity"
+rule = "integer_range"
+field = "size"
+minimum = 0
+maximum = 3

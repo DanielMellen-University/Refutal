@@ -1,0 +1,100 @@
+"""Run configured checks and retain normalized evidence."""
+
+from dataclasses import asdict, dataclass
+import json
+from pathlib import Path
+import platform
+from time import perf_counter_ns
+
+from . import __version__
+from .config import ConfiguredCheck
+from .jsonio import InputError
+from .runner import Violation
+from .suite import run_case
+
+OUTCOMES = ("proved", "counterexample", "error", "skipped")
+_STATUS = {"pass": "proved", "fail": "counterexample", "error": "error", "skip": "skipped", "unavailable": "skipped"}
+
+
+@dataclass(frozen=True)
+class Finding:
+    check: str
+    target: str
+    outcome: str
+    duration_ms: float
+    tool_versions: dict[str, str]
+    scope: str
+    observed_steps: int
+    counterexample: Violation | None
+    reason: str | None
+
+
+def run_config(
+    path: Path,
+    checks: tuple[ConfiguredCheck, ...],
+    *,
+    selected: list[str] | None = None,
+    collect_witness: bool = False,
+) -> tuple[list[Finding], dict | None]:
+    if selected:
+        unknown = set(selected) - {entry.case.name for entry in checks}
+        if unknown:
+            raise InputError("unknown configured checks: " + ", ".join(map(ascii, sorted(unknown))))
+
+    findings = []
+    witness = None
+    for entry in checks:
+        if selected and entry.case.name not in selected:
+            continue
+        started = perf_counter_ns()
+        result, captured = run_case(path, entry.case, collect_witness=collect_witness and witness is None)
+        duration = round((perf_counter_ns() - started) / 1_000_000, 3)
+        versions = {"refutal": __version__, "python": platform.python_version()}
+        if entry.case.adapter == "trace" and result.status not in ("skip", "unavailable"):
+            versions["trace"] = "1"
+        findings.append(Finding(
+            result.name, entry.target, _STATUS[result.status], duration, versions,
+            "observed_trace" if entry.case.adapter == "trace" else "not_run",
+            result.inspected_steps, result.violation, result.reason,
+        ))
+        if captured is not None:
+            witness = captured
+    return findings, witness
+
+
+def findings_json(findings: list[Finding]) -> str:
+    return json.dumps({"version": 1, "results": [asdict(finding) for finding in findings]}, sort_keys=True)
+
+
+def read_findings(raw: object) -> list[Finding]:
+    if not isinstance(raw, dict) or set(raw) != {"version", "results"} or type(raw["version"]) is not int or raw["version"] != 1:
+        raise InputError("result document must have version 1 and results")
+    rows = raw["results"]
+    if not isinstance(rows, list) or len(rows) > 256:
+        raise InputError("results must be an array with no more than 256 records")
+    fields = set(Finding.__dataclass_fields__)
+    findings = []
+    for index, row in enumerate(rows):
+        if (
+            not isinstance(row, dict) or set(row) != fields
+            or any(not isinstance(row[k], str) or not row[k] for k in ("check", "target", "scope"))
+            or row["outcome"] not in OUTCOMES
+            or type(row["duration_ms"]) not in (int, float) or row["duration_ms"] < 0
+            or type(row["observed_steps"]) is not int or row["observed_steps"] < 0
+            or not isinstance(row["tool_versions"], dict)
+            or any(not isinstance(version, str) for version in row["tool_versions"].values())
+            or (row["reason"] is not None and not isinstance(row["reason"], str))
+        ):
+            raise InputError(f"invalid result record {index}")
+        counterexample = row["counterexample"]
+        if counterexample is not None and (
+            not isinstance(counterexample, dict) or set(counterexample) != {"step", "invariant", "detail"}
+            or type(counterexample["step"]) is not int or counterexample["step"] < 0
+            or counterexample["step"] >= row["observed_steps"]
+            or not all(isinstance(counterexample[key], str) for key in ("invariant", "detail"))
+        ):
+            raise InputError(f"invalid counterexample in result record {index}")
+        if (row["outcome"] == "counterexample") != (counterexample is not None):
+            raise InputError(f"counterexample and outcome disagree in result record {index}")
+        findings.append(Finding(**{**row, "counterexample": None if counterexample is None else Violation(**counterexample)}))
+    return findings
