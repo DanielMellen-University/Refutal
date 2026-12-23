@@ -29,3 +29,13 @@ def display_text(value: str, limit: int, *, fence_table: bool = False) -> str:
         pieces.append(part)
         size += len(part)
     return "".join(pieces)
+
+
+def escape_annotation_data(text: str) -> str:
+    """GitHub Actions data field escaping; fixed headers have no data fields."""
+    return text.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+
+
+def warning_annotation(message: str) -> str:
+    bounded = display_text(protect_log_text(message), MAX_ANNOTATION_TEXT)
+    return "::warning title=Refutal advisory::" + escape_annotation_data(bounded)

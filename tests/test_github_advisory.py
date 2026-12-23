@@ -23,3 +23,14 @@ class LiteralGitHubOutputTests(unittest.TestCase):
         self.assertIn(r"\u202e", shown)
         self.assertTrue(shown.endswith("..."))
         self.assertLessEqual(len(shown), 40)
+
+    def test_annotation_uses_a_fixed_header_and_escaped_message(self):
+        from refutal.github_advisory import escape_annotation_data, warning_annotation
+
+        self.assertEqual(escape_annotation_data("Value %0A\r\n"), "Value %250A%0D%0A")
+        line = warning_annotation("data%, delimiter::marker\r\nliteral ##[example]")
+        self.assertTrue(line.startswith("::warning title=Refutal advisory::"))
+        self.assertIn("data%25,", line)
+        self.assertIn(r"\x0d\x0a", line)
+        self.assertNotIn("\n", line)
+        self.assertNotIn("##[", line)
