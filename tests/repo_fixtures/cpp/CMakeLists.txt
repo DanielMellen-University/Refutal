@@ -1,0 +1,7 @@
+cmake_minimum_required(VERSION 3.20)
+project(adapter_cpp LANGUAGES CXX)
+enable_testing()
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+add_executable(check_cpp src/main.cpp)
+add_test(NAME checks_cpp COMMAND check_cpp)

@@ -37,3 +37,8 @@ class NativeFixtures(unittest.TestCase):
         result = self.check_fixture("wiretap", "c")
         self.assertEqual([stage.stage for stage in result.stages], ["build", "build", "run"])
         self.assertIn("checks_c", result.artifacts[0].text)
+
+    def test_native_cpp_build_registers_and_runs_the_headless_test(self):
+        self.require("cmake", "ctest")
+        result = self.check_fixture("monolith", "cpp")
+        self.assertIn("checks_cpp", result.artifacts[0].text)
