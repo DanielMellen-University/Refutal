@@ -1,0 +1,47 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from refutal.jsonio import InputError
+from refutal.repo_snapshot import inventory
+
+
+class InventoryTests(unittest.TestCase):
+    def test_skips_git_and_generated_or_private_entries_and_orders_paths(self):
+        with TemporaryDirectory() as temp:
+            source = Path(temp)
+            for name in ("z.txt", "a.txt", ".env", "private.pem"):
+                (source / name).write_text(name, encoding="utf-8")
+            for name in (".git", "build", "target", "src"):
+                (source / name).mkdir()
+                (source / name / "value.txt").touch()
+            entries = inventory(source)
+            self.assertEqual([entry.relative for entry in entries], ["a.txt", "src", "src/value.txt", "z.txt"])
+            self.assertTrue(entries[1].directory)
+
+    def test_bounds_entries_and_file_bytes(self):
+        with TemporaryDirectory() as temp:
+            source = Path(temp)
+            (source / "readme").write_text("1234", encoding="utf-8")
+            (source / "src").mkdir()
+            with patch("refutal.repo_snapshot.MAX_ENTRIES", 1):
+                with self.assertRaisesRegex(InputError, "entry limit"):
+                    inventory(source)
+            with patch("refutal.repo_snapshot.MAX_FILE_BYTES", 3):
+                with self.assertRaisesRegex(InputError, "byte limit"):
+                    inventory(source)
+
+    def test_visible_links_are_rejected_not_followed(self):
+        with TemporaryDirectory() as temp:
+            outer = Path(temp)
+            source = outer / "source"
+            source.mkdir()
+            outside = outer / "private.txt"
+            outside.write_text("not source", encoding="utf-8")
+            try:
+                (source / "shortcut.txt").symlink_to(outside)
+            except OSError:
+                self.skipTest("this host does not allow test-created symlinks")
+            with self.assertRaisesRegex(InputError, "symbolic links"):
+                inventory(source)
