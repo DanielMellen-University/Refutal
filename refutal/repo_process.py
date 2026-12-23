@@ -1,7 +1,12 @@
 """Process settings for opt-in builds of reviewed local source."""
 
+from dataclasses import dataclass
 import os
 from pathlib import Path
+import signal
+import subprocess
+from threading import Event, Thread
+from time import monotonic
 from typing import Mapping
 
 # Keep only operating-system/toolchain discovery, never inheriting general
@@ -51,3 +56,83 @@ def build_environment(work: Path, search_path: str, inherited: Mapping[str, str]
         LC_ALL="C",
     )
     return env
+
+
+MAX_OUTPUT_BYTES = 256 * 1024
+
+
+@dataclass(frozen=True)
+class ProcessResult:
+    argv: tuple[str, ...]
+    exit_code: int | None
+    message: str | None
+    output: str
+
+
+def _stop(process: subprocess.Popen) -> None:
+    if os.name == "posix":
+        # A compiler or test may spawn children. Stop the isolated group.
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+    elif process.poll() is None:
+        process.kill()
+
+
+def execute(
+    argv: tuple[str, ...], cwd: Path, env: Mapping[str, str], timeout: float,
+) -> ProcessResult:
+    """Run an exact argument vector without a shell or interactive input."""
+    if not argv or not Path(argv[0]).is_absolute():
+        return ProcessResult(argv, None, "an absolute resolved tool is required", "")
+    try:
+        with subprocess.Popen(
+            argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=(os.name == "posix"),
+        ) as process:
+            assert process.stdout is not None
+            data = bytearray()
+            overflow, read_error, done = Event(), Event(), Event()
+
+            def drain() -> None:
+                try:
+                    while block := process.stdout.read1(8192):
+                        remaining = MAX_OUTPUT_BYTES - len(data)
+                        data.extend(block[:remaining])
+                        if len(block) > remaining:
+                            overflow.set()
+                            return
+                except OSError:
+                    read_error.set()
+                finally:
+                    done.set()
+
+            Thread(target=drain, daemon=True).start()
+            stop_at = monotonic() + timeout
+            message = None
+            while process.poll() is None or not done.is_set():
+                if overflow.is_set():
+                    message = "command exceeded the output limit"
+                    break
+                if monotonic() >= stop_at:
+                    message = "command timed out"
+                    break
+                if done.is_set():
+                    try:
+                        process.wait(timeout=0.05)
+                    except subprocess.TimeoutExpired:
+                        continue
+                else:
+                    done.wait(0.05)
+            if overflow.is_set():
+                message = "command exceeded the output limit"
+            elif read_error.is_set() and message is None:
+                message = "could not read command output"
+            if message:
+                _stop(process)
+            exit_code = process.wait()
+            done.wait(0.2)
+            return ProcessResult(argv, exit_code, message, bytes(data).decode("utf-8", errors="replace"))
+    except OSError as exc:
+        return ProcessResult(argv, None, f"could not start command: {exc.strerror or type(exc).__name__}", "")

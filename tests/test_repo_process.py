@@ -1,9 +1,10 @@
 import os
 from pathlib import Path
+import sys
 from tempfile import TemporaryDirectory
 import unittest
 
-from refutal.repo_process import build_environment, external_search_path
+from refutal.repo_process import build_environment, execute, external_search_path
 
 
 class BuildEnvironmentTests(unittest.TestCase):
@@ -29,3 +30,22 @@ class BuildEnvironmentTests(unittest.TestCase):
             self.assertEqual(env["CARGO_HOME"], str(root / "cargo-home"))
             self.assertEqual(env["CARGO_NET_OFFLINE"], "true")
             self.assertEqual(env["PATHEXT"], ".EXE")
+
+
+class ExecutionTests(unittest.TestCase):
+    def test_fixed_arguments_are_not_interpreted_by_a_shell(self):
+        with TemporaryDirectory() as temp:
+            root = Path(temp).resolve()
+            env = build_environment(root, os.defpath, os.environ)
+            result = execute(
+                (sys.executable, "-c", "import sys; print(sys.argv[1])", "& source with spaces"),
+                root, env, 10,
+            )
+            self.assertEqual(result.exit_code, 0, result)
+            self.assertIsNone(result.message)
+            self.assertEqual(result.output.strip(), "& source with spaces")
+
+    def test_unresolved_relative_tools_are_not_run(self):
+        result = execute(("not-absolute",), Path.cwd(), {}, 1)
+        self.assertIsNone(result.exit_code)
+        self.assertIn("absolute resolved tool", result.message)
