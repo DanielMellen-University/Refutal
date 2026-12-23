@@ -135,3 +135,37 @@ class AdvisoryExitTests(unittest.TestCase):
             with redirect_stdout(out), redirect_stderr(err):
                 self.assertEqual(main(["run", "--warn-only", "--github-summary", str(folder / "missing")]), 2)
             self.assertFalse((folder / "missing").exists())
+
+    def test_completed_operational_error_remains_nonzero_with_full_evidence(self):
+        with tempfile.TemporaryDirectory() as temp:
+            p = Path(temp)
+            for name in ("safe", "violation"):
+                trace = f"{name}-trace.json"
+                (p / trace).write_bytes((Path("examples/queue") / trace).read_bytes())
+            config = p / "checks.toml"
+            config.write_text(
+                'version = 1\n[[targets]]\nname = "demo"\nrepo = "example/queue"\n'
+                + "".join(
+                    f'[[checks]]\nname = "{name}"\ntarget = "demo"\nadapter = "trace"\ntrace = "{trace}"\n'
+                    '[[checks.rules]]\nname = "capacity"\nrule = "integer_range"\n'
+                    'field = "size"\nminimum = 0\nmaximum = 3\n'
+                    for name, trace in (
+                        ("safe", "safe-trace.json"), ("violation", "violation-trace.json"), ("unreadable", "missing.json")
+                    )
+                )
+                + '[[checks]]\nname = "optional"\ntarget = "demo"\nadapter = "fuzz"\nskip = "not enabled"\n',
+                encoding="utf-8",
+            )
+            summary = p / "summary.md"
+            summary.touch()
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = main([
+                    "run", "--config", str(config), "--warn-only", "--json",
+                    "--github-annotations", "--github-summary", str(summary),
+                ])
+            self.assertEqual(code, 2)
+            data = json.loads(out.getvalue())
+            self.assertEqual([x["outcome"] for x in data["results"]], ["proved", "counterexample", "error", "skipped"])
+            self.assertEqual(err.getvalue().count("::warning title=Refutal advisory::"), 1)
+            self.assertIn("1 proved, 1 counterexample, 1 error, 1 skipped", summary.read_text(encoding="utf-8"))
