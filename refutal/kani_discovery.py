@@ -22,11 +22,9 @@ def _reject_out_of_scope(tokens: tuple[str, ...], i: int) -> None:
         raise InputError("crate-wide Rust attributes are not supported in the standalone model")
     if tokens[i:i + 2] != ("#", "["):
         return
-    attribute = tokens[i + 2:i + 3]
-    if attribute and attribute[0] in ("cfg_attr", "path", "link", "should_panic"):
-        raise InputError("Rust model uses an unsupported path, link, or verification-changing attribute")
-    if tokens[i + 2:i + 4] == ("kani", "::") and tokens[i:i + len(_MARKER)] != _MARKER:
-        raise InputError("only #[kani::proof] is supported; solver, stubs and bounds are not source-configurable")
+    if tokens[i:i + len(_MARKER)] == _MARKER or tokens[i:i + 7] == ("#", "[", "cfg", "(", "kani", ")", "]"):
+        return
+    raise InputError("only #[kani::proof] and #[cfg(kani)] attributes are supported in standalone Rust models")
 
 
 def discover_harnesses(source: str) -> tuple[str, ...]:

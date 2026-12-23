@@ -38,6 +38,8 @@ class KaniDiscoveryTests(unittest.TestCase):
             '#[path = "outside.rs"] mod outside {}', '#[kani::solver(path = "program")] fn other() {}',
             '#[cfg_attr(kani, kani::solver(path = "program"))] fn other() {}',
             '#[kani::unwind(99)] fn other() {}', '#[should_panic] fn other() {}',
+            '#[::kani::solver(path = "program")] fn other() {}',
+            'use kani as alias; #[alias::solver(path = "program")] fn other() {}',
             'const SECRET: &str = include_str!("/private/path");',
             'const SECRET: Option<&str> = option_env!("PRIVATE_VALUE");',
         ):
