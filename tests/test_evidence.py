@@ -4,7 +4,7 @@ from tempfile import TemporaryDirectory
 import unittest
 
 from refutal.config import read_config
-from refutal.evidence import findings_json, run_config
+from refutal.evidence import Finding, findings_json, read_findings, run_config
 from refutal.jsonio import InputError
 from test_config import CONFIG
 
@@ -50,3 +50,18 @@ field = "size"
         self.assertEqual(rows[0]["counterexample"]["step"], 0)
         self.assertEqual(witness["case"], "bounded")
         self.assertEqual([row.outcome for row in passed], ["proved"])
+
+    def test_report_roundtrip_and_invalid_records(self):
+        finding = Finding("bounded", "example/demo", "proved", 0, {"trace": "1"}, "observed_trace", 1, None, None)
+        encoded = findings_json([finding])
+        self.assertEqual(read_findings(json.loads(encoded)), [finding])
+        for override in (
+            {"outcome": "counterexample"},
+            {"target": []},
+            {"duration_ms": -1},
+            {"tool_versions": {"trace": 1}},
+        ):
+            raw = json.loads(encoded)
+            raw["results"][0].update(override)
+            with self.assertRaises(InputError):
+                read_findings(raw)
