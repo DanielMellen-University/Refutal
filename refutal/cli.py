@@ -1,17 +1,22 @@
 """Command-line entry point for local verification."""
 
 import argparse
+from contextlib import nullcontext
 import json
 from pathlib import Path
 import sys
+from typing import BinaryIO
 
-from .config import read_config
+from .advisory import RunMode, completed_exit
+from .config import ConfiguredCheck, read_config
 from .evidence import findings_json, read_findings, run_config
+from .github_advisory import annotations, protect_log_text, render_summary
 from .jsonio import InputError, MAX_DOCUMENT_BYTES, decode_json, load_json
 from .kani_witness import replay_kani
 from .repo_cli import add_repo_arguments, repository_command
-from .report import explain_finding, render_json, render_text, summarize_findings
+from .report import advisory_warning, explain_finding, render_json, render_text, summarize_findings
 from .suite import run_manifest
+from .summary_file import append_summary, open_summary
 from .witness import replay
 
 
@@ -33,7 +38,17 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--json", action="store_true", help="emit versioned results on stdout")
     run.add_argument("--output", type=Path, help="write results to a new JSON file")
     run.add_argument("--witness", type=Path, help="write the first failing case witness to a new file")
-    run.add_argument("--strict", action="store_true", help="exit 1 for a counterexample")
+    policy = run.add_mutually_exclusive_group()
+    policy.add_argument("--strict", action="store_true", help="exit 1 for a counterexample")
+    policy.add_argument(
+        "--warn-only", action="store_true",
+        help="warn on observed counterexamples; input and operational errors still fail",
+    )
+    run.add_argument("--github-annotations", action="store_true", help="emit escaped Actions warnings in advisory mode")
+    run.add_argument(
+        "--github-summary", type=Path,
+        help="append an advisory report to the absolute GitHub step-summary file",
+    )
     run.add_argument("--allow-cbmc", action="store_true", help="run the installed checker on reviewed pinned C models")
     run.add_argument("--allow-kani", action="store_true", help="run preinstalled Kani on reviewed pinned Rust models")
     run.add_argument("--allow-tlc", action="store_true", help="run preinstalled TLC on reviewed pinned TLA+ models")
@@ -76,7 +91,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.witness is not None and run.witness is not None:
             _write_witness(args.witness, run.witness)
     except (InputError, OSError) as exc:
-        print(f"Refutal input error: {ascii(str(exc))}", file=sys.stderr)
+        message = f"Refutal input error: {ascii(str(exc))}"
+        if getattr(args, "warn_only", False):
+            message = protect_log_text(message)
+        print(message, file=sys.stderr)
         return 2
     print(render(run.results))
     if any(result.status == "error" for result in run.results):
@@ -98,6 +116,13 @@ def _write_witness(path: Path, value: dict) -> None:
 
 def _configured_command(args: argparse.Namespace) -> int:
     if args.command in ("run", "list"):
+        if args.command == "run" and not args.warn_only:
+            if args.github_annotations:
+                raise InputError("--github-annotations requires --warn-only")
+            if args.github_summary is not None:
+                raise InputError("--github-summary requires --warn-only")
+        if args.command == "run" and args.warn_only and (args.allow_cbmc or args.allow_kani or args.allow_tlc):
+            raise InputError("--warn-only is for observed data; native checker opt-ins are not allowed")
         checks = read_config(args.config)
         if args.command == "list":
             rows = [{"check": item.case.name, "target": item.target, "adapter": item.case.adapter} for item in checks]
@@ -108,19 +133,14 @@ def _configured_command(args: argparse.Namespace) -> int:
                     print(f"{ascii(row['check'])} : {ascii(row['target'])} ({ascii(row['adapter'])})")
             return 0
 
-        findings, witness = run_config(
-            args.config, checks, selected=args.check, collect_witness=args.witness is not None, allow_cbmc=args.allow_cbmc,
-            allow_kani=args.allow_kani, allow_tlc=args.allow_tlc,
-        )
-        report = findings_json(findings)
-        if args.output is not None:
-            _write_new_json(args.output, report)
-        if args.witness is not None and witness is not None:
-            _write_witness(args.witness, witness)
-        print(report if args.json else summarize_findings(findings))
-        if any(item.outcome == "error" for item in findings):
-            return 2
-        return int(args.strict and any(item.outcome == "counterexample" for item in findings))
+        destination = nullcontext()
+        if args.github_summary is not None:
+            protected = [args.config]
+            protected.extend(path for path in (args.output, args.witness) if path is not None)
+            protected.extend(args.config.parent / entry.case.trace for entry in checks if entry.case.trace is not None)
+            destination = open_summary(args.github_summary, protected=protected)
+        with destination as summary:
+            return _run_configured(args, checks, summary)
 
     raw = load_json(args.file)
     if args.command == "explain" and isinstance(raw, dict) and "case" in raw:
@@ -141,6 +161,40 @@ def _configured_command(args: argparse.Namespace) -> int:
             print(explain_finding(item))
     return 0
 
+
+def _run_configured(args: argparse.Namespace, checks: tuple[ConfiguredCheck, ...], summary: BinaryIO | None) -> int:
+    findings, witness = run_config(
+        args.config, checks, selected=args.check, collect_witness=args.witness is not None, allow_cbmc=args.allow_cbmc,
+        allow_kani=args.allow_kani, allow_tlc=args.allow_tlc,
+    )
+    report = findings_json(findings)
+    # A completed advisory report remains available if a subsequent
+    # optional output or witness destination fails.
+    if args.warn_only:
+        _print_configured(args, report, findings)
+    if args.output is not None:
+        _write_new_json(args.output, report)
+    if args.witness is not None and witness is not None:
+        _write_witness(args.witness, witness)
+    if not args.warn_only:
+        _print_configured(args, report, findings)
+    if summary is not None:
+        append_summary(summary, render_summary(findings))
+    mode = RunMode.ADVISORY if args.warn_only else RunMode.STRICT if args.strict else RunMode.NORMAL
+    return completed_exit(findings, mode)
+
+
+
+def _print_configured(args, report, findings) -> None:
+    console = report if args.json else summarize_findings(findings, advisory=args.warn_only)
+    print(protect_log_text(console, json_document=args.json) if args.warn_only else console)
+    if args.github_annotations:
+        for line in annotations(findings):
+            print(line, file=sys.stderr)
+    elif args.json and args.warn_only:
+        for item in findings:
+            if item.outcome == "counterexample":
+                print(protect_log_text(advisory_warning(item)), file=sys.stderr)
 
 def _write_new_json(path: Path, text: str) -> None:
     payload = (text + "\n").encode("utf-8")

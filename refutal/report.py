@@ -51,14 +51,22 @@ def explain_finding(finding: Finding) -> str:
     return f"{prefix}: {finding.outcome}" + (f" ({_one_line(finding.reason)})" if finding.reason else "")
 
 
-def summarize_findings(findings: list[Finding]) -> str:
-    lines = []
+def advisory_warning(finding: Finding) -> str:
+    """Keep the real finding in the concise observed-evidence wording."""
+    return "WARNING COUNTEREXAMPLE " + explain_finding(finding)
+
+
+def summarize_findings(findings: list[Finding], *, advisory: bool = False) -> str:
+    lines = ["Advisory report: counterexamples warn; operational errors still fail."] if advisory else []
     targets = sorted({finding.target for finding in findings})
     for target in targets:
         lines.append(ascii(target))
         for finding in findings:
             if finding.target == target:
-                lines.append(f"  {finding.outcome.upper()} {explain_finding(finding)}")
+                label = advisory_warning(finding) if advisory and finding.outcome == "counterexample" else (
+                    f"{finding.outcome.upper()} {explain_finding(finding)}"
+                )
+                lines.append(f"  {label}")
     counts = Counter(finding.outcome for finding in findings)
     lines.append("Summary: " + ", ".join(f"{counts[outcome]} {outcome}" for outcome in OUTCOMES))
     return "\n".join(lines)

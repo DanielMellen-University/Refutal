@@ -7,7 +7,7 @@
 - **RF-005**: Fuzzing adapter for functional properties and synthetic replay fixtures.
 - **RF-006**: Opt-in TLC checks for reviewed finite TLA+ models and state-delta evidence (done, #5).
 - **RF-007**: Plain-English step-by-step counterexample explainer.
-- **RF-008**: Warn-only PR check mode and GitHub Actions workflow template.
+- **RF-008**: Opt-in advisory checks and a non-installed GitHub Actions template; operational errors remain nonzero (done, #6).
 - **RF-009**: Terminal report and local read-only web dashboard.
 - **RF-010**: Release v1.0.0 with examples, documentation and known limits.
 
