@@ -19,6 +19,8 @@ def fake_libfuzzer(argv, cwd, env, timeout=10.0, stdin_bytes=None):
     if "-fsanitize=fuzzer,address" in args:
         Path(cwd, argv[-2]).write_bytes(b"binary")
         return Attempt(0, False, "")
+    if "-help=1" in args:
+        return Attempt(0, False, "")
     if "-minimize_crash=1" in args:
         target = next(a.split("=", 1)[1] for a in args if a.startswith("-exact_artifact_path="))
         Path(cwd, target).write_bytes(b"FUZ")
