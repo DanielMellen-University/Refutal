@@ -5,3 +5,5 @@ examples/kani/*.rs text eol=lf
 # RF-006 reviewed TLC inputs are byte-pinned across platforms.
 examples/tla/*.tla text eol=lf
 examples/tla/*.cfg text eol=lf
+# RF-005 reviewed fuzz harness pins cover the exact bytes on every test host.
+examples/fuzz/* text eol=lf
