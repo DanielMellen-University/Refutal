@@ -63,8 +63,31 @@ class FuzzExternalTests(unittest.TestCase):
         self.assertIsNone(outcome.error, outcome.attempt.output[-800:])
         self.assertEqual(outcome.crashes, ())
 
-    def test_afl_and_cargo_fuzz_skip_only_when_binaries_are_absent(self):
+    def test_afl_collects_known_crash_when_installed(self):
         import shutil
         if shutil.which("afl-fuzz") is None:
             self.skipTest("afl-fuzz is not installed; AFL++ collection not run")
-        self.assertIsNotNone(shutil.which("afl-fuzz"))
+        model = parse_fuzz_model({"source": "h.c", "sha256": "d" * 64, "language": "c", "engine": "afl",
+                                  "seed": 3, "time_budget": 10})
+        source = (Path(__file__).resolve().parents[1] / "examples" / "fuzz" / "crash.c").read_bytes()
+        with TemporaryDirectory() as tmp:
+            job = Path(tmp)
+            tools = select_tools(model, job, os.environ)
+            if tools.missing:
+                self.skipTest(tools.missing)
+            env = prepare_environment(job, job, os.environ)
+            built = build_harness(job, model, source, tools, env)
+            outcome = run_external(job, built, tools, model, env)
+        self.assertIsNone(outcome.error)
+        self.assertTrue(outcome.crashes)
+        self.assertTrue(any(b"BUG!" in crash for crash in outcome.crashes))
+
+    def test_cargo_fuzz_reports_absence_only_when_binary_is_missing(self):
+        import shutil
+        if shutil.which("cargo-fuzz") is None:
+            self.skipTest("cargo-fuzz is not installed; cargo-fuzz collection not run")
+        model = parse_fuzz_model({"source": "h.rs", "sha256": "d" * 64, "language": "rust", "engine": "cargo-fuzz"})
+        with TemporaryDirectory() as tmp:
+            tools = select_tools(model, Path(tmp), os.environ)
+        self.assertIsNone(tools.missing)
+        self.assertEqual(tools.engine, "cargo-fuzz")
