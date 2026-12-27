@@ -117,7 +117,8 @@ top-level `field`, a unique `name`, and a `rule`:
 The first failing step wins, with manifest check order breaking ties. A
 case can add `skip` with a reason. Planned adapters `cbmc`, `kani`, `tla`,
 and `fuzz` accept a case name but report **unavailable** and never execute a
-tool. Invalid input reports **error**, not **fail**. Inputs are capped at
+tool. Configured `cbmc`, `kani`, `tla` and `fuzz` checks run only through
+`run` with their explicit opt-in flag. Invalid input reports **error**, not **fail**. Inputs are capped at
 8 MiB per JSON document, 10,000 states per trace, 256 cases per manifest,
 64 invariants per case, and 100 digits per integer. No arbitrary code,
 network fetches or other repository access occur.
@@ -331,3 +332,46 @@ reconstructs the deltas without TLC, spec files or executable code; it does
 not rerun the check or authenticate the original solver. Share only reviewed
 witness data. Native fixture tests run only if a reviewed local TLC jar is
 provided; the normal CI parser, outcomes and replay use synthetic transcripts.
+
+## Fuzzing reviewed harnesses
+
+A `fuzz` check runs a fuzzer against one reviewed harness and keeps the first
+failing input as a replayable counterexample. It runs only with
+`--allow-fuzz`. Each `[checks.fuzz]` table names a portable relative `source`
+file, its lowercase SHA-256 (`sha256`) and a `language` (`c`, `cpp`, `rust`
+or `python`). Optional fields are `engine` (`auto`, `builtin`, `libfuzzer`,
+`afl` or `cargo-fuzz`), `seed` (0 to 2^31-1, default 1), `time_budget` in
+seconds (1 to 120, default 5) and `max_len` (1 to 4096, default 64).
+
+`auto` picks libFuzzer for C and C++ when clang is installed, cargo-fuzz for
+Rust when it is installed, and otherwise the built-in runner. The built-in
+runner compiles C, C++ or Rust harnesses (or runs a Python harness with the
+current interpreter) and feeds seeded, mutated inputs to the program as a
+file path argument. Those harnesses exit nonzero or abort on a crash or
+invariant failure. libFuzzer harnesses define `LLVMFuzzerTestOneInput`.
+cargo-fuzz harnesses use the usual `fuzz_target!` form and build offline, so
+their dependencies must already be cached.
+
+```sh
+refutal run --config examples/fuzz/refutal.toml --check python-crash --allow-fuzz   --strict --witness fuzz-counterexample.json
+refutal replay fuzz-counterexample.json
+```
+
+Crashing inputs are minimized with libFuzzer `-minimize_crash=1`, `afl-tmin`
+or `cargo-fuzz tmin` when that minimizer is available, then checked again.
+Otherwise, and for the built-in runner, a deterministic delta minimization
+shrinks the input while it still fails. The witness stores the minimized
+input, the original input, the harness bytes and pin, the engine, seed, time
+budget, the fuzz command, the replay command template, the failure kind and
+the minimization method.
+
+Unlike the captured checker witnesses, `replay` of a fuzz counterexample
+rebuilds the stored harness and reruns the stored input. It succeeds (exit 0,
+status `fail`) only when the same failure kind happens again. An input that
+no longer fails, a different failure, a changed harness digest or a missing
+tool returns 2. A campaign that finds no crash reports `proved` with scope
+`fuzz_campaign` and says that no crash is not a proof. Missing compilers or
+fuzzers report `skipped` with the missing tool. Builds and runs happen in a
+disposable directory with a private environment. This is not a sandbox, so
+opt in only for trusted harnesses.
+

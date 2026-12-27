@@ -4,6 +4,7 @@ from dataclasses import asdict
 from typing import Any
 
 from .cbmc_witness import replay_cbmc
+from .fuzz_replay import replay_fuzz
 from .invariants import Invariant
 from .jsonio import InputError
 from .kani_witness import replay_kani
@@ -32,6 +33,8 @@ def replay(raw: Any) -> Result:
         return replay_kani(raw)[0]
     if isinstance(raw, dict) and raw.get("kind") == "tlc":
         return replay_tlc(raw)
+    if isinstance(raw, dict) and raw.get("kind") == "fuzz":
+        return replay_fuzz(raw)
     if not isinstance(raw, dict) or set(raw) != {"version", "case", "checks", "states", "violation"}:
         raise InputError("invalid witness object")
     if type(raw["version"]) is not int or raw["version"] != 1:

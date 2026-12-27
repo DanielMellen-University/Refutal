@@ -10,6 +10,7 @@ from time import perf_counter_ns
 from . import __version__
 from .cbmc_run import run_cbmc
 from .config import ConfiguredCheck
+from .fuzz_run import run_fuzz
 from .jsonio import InputError
 from .kani_discovery import MAX_HARNESSES
 from .kani_run import KaniRecord, run_kani
@@ -44,6 +45,7 @@ def run_config(
     allow_cbmc: bool = False,
     allow_kani: bool = False,
     allow_tlc: bool = False,
+    allow_fuzz: bool = False,
 ) -> tuple[list[Finding], dict | None]:
     if selected:
         unknown = set(selected) - {entry.case.name for entry in checks}
@@ -94,6 +96,19 @@ def run_config(
                 if program is not None:
                     scope = "bounded_cbmc"
                     versions["cbmc"] = program
+        elif entry.fuzz is not None and entry.case.skip is None:
+            if not allow_fuzz:
+                result, captured = Result(entry.case.name, "skip", reason="fuzzing needs explicit --allow-fuzz"), None
+            else:
+                record = run_fuzz(path, entry.case.name, entry.fuzz, os.environ, collect_witness=capture)
+                result, captured = record.result, record.witness
+                if record.engine is not None:
+                    scope = "fuzz_campaign"
+                    versions["fuzz"] = record.program or record.engine
+                    scope_note = (
+                        f"reviewed harness SHA-256 {entry.fuzz.sha256}; seed {entry.fuzz.seed}; "
+                        f"time budget {entry.fuzz.time_budget}s"
+                    )
         elif entry.tla is not None and entry.case.skip is None:
             if not allow_tlc:
                 result, captured = Result(entry.case.name, "skip", reason="TLC needs explicit --allow-tlc"), None
