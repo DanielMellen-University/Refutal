@@ -1,0 +1,70 @@
+version = 1
+
+[[targets]]
+name = "synthetic-fuzz-harness"
+repo = "DanielMellen-University/Refutal"
+
+[[checks]]
+name = "python-crash"
+target = "synthetic-fuzz-harness"
+adapter = "fuzz"
+
+[checks.fuzz]
+source = "crash.py"
+sha256 = "31a0e3b6f2d5e936ec4ee4e18c9ca7d1e9ca8bdf8f0ce83a92973a456f03fe06"
+language = "python"
+engine = "builtin"
+seed = 1
+time_budget = 5
+
+[[checks]]
+name = "python-safe"
+target = "synthetic-fuzz-harness"
+adapter = "fuzz"
+
+[checks.fuzz]
+source = "safe.py"
+sha256 = "691d6c49b6ca1f68f596d866b6e1b832e76feeb6633feac2713660c6a24c614e"
+language = "python"
+engine = "builtin"
+seed = 1
+time_budget = 1
+
+[[checks]]
+name = "c-crash"
+target = "synthetic-fuzz-harness"
+adapter = "fuzz"
+
+[checks.fuzz]
+source = "crash.c"
+sha256 = "eb2cdc45fe0d8e2dcbb718fbf0d87c7ed3438358c0bcefe2aa7613810e72764c"
+language = "c"
+engine = "builtin"
+seed = 1
+time_budget = 10
+
+[[checks]]
+name = "c-libfuzzer-crash"
+target = "synthetic-fuzz-harness"
+adapter = "fuzz"
+
+[checks.fuzz]
+source = "libfuzzer_crash.c"
+sha256 = "f2f9b0ae6739dc433d17e2c14a8d573c7e1909d8c041f050bd88422c4e8b29ac"
+language = "c"
+engine = "libfuzzer"
+seed = 3
+time_budget = 10
+
+[[checks]]
+name = "rust-crash"
+target = "synthetic-fuzz-harness"
+adapter = "fuzz"
+
+[checks.fuzz]
+source = "crash.rs"
+sha256 = "3f1973e974314e0810c65e948c2572960017c9c076a0e33e2bd5c5a8587bf898"
+language = "rust"
+engine = "builtin"
+seed = 1
+time_budget = 10
