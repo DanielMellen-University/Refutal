@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from typing import Mapping
 
-from .fuzz_build import BuiltHarness, build_harness, prepare_environment
+from .fuzz_build import BuiltHarness, LibFuzzerUnavailable, build_harness, prepare_environment
 from .fuzz_builtin import run_builtin
 from .fuzz_commands import cargo_fuzz_replay, libfuzzer_replay
 from .fuzz_exec import Attempt, run_attempt
@@ -109,6 +109,8 @@ def run_fuzz(
                     tuple(command), executions,
                 ))
             return FuzzRecord(result, witness, built.engine, label)
+    except LibFuzzerUnavailable as exc:
+        return FuzzRecord(Result(name, "skip", reason=str(exc)), None, None, None)
     except (InputError, OSError) as exc:
         detail = str(exc) if isinstance(exc, InputError) else exc.strerror or type(exc).__name__
         return FuzzRecord(Result(name, "error", reason=detail), None, None, None)

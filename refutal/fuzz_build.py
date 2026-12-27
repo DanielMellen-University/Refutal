@@ -1,6 +1,7 @@
 """Prepare a disposable job directory and build the reviewed harness."""
 
 from dataclasses import dataclass
+import os
 from pathlib import Path
 from typing import Mapping
 
@@ -15,6 +16,10 @@ from .repo_process import build_environment, external_search_path
 
 BUILD_TIMEOUT = 120.0
 _SOURCE_NAMES = {"c": "harness.c", "cpp": "harness.cpp", "rust": "harness.rs", "python": "harness.py"}
+
+
+class LibFuzzerUnavailable(InputError):
+    """The compiler exists but cannot produce a working libFuzzer binary here."""
 
 
 @dataclass(frozen=True)
@@ -66,6 +71,12 @@ def build_harness(job: Path, model: FuzzModel, source: bytes, tools: FuzzTools, 
         output = job / binary_name("target")
         command = builtin_build(tools.compiler, model.language, name, output.name)
     _build(command, job, env, output)
+    if engine == "libfuzzer" and os.name == "nt":
+        probe = run_attempt((str(output), "-help=1"), job, env, 30.0)
+        if probe.exit_code != 0:
+            raise LibFuzzerUnavailable(
+                "clang is installed but its libFuzzer runtime did not start on this Windows host"
+            )
     if engine == "libfuzzer":
         return BuiltHarness(engine, (str(output),), output, command)
     return BuiltHarness(engine, (str(output),), output, command)

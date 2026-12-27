@@ -56,8 +56,10 @@ class FuzzFixtureTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             witness = Path(tmp) / f"{name}.json"
             failed = run_check(name, witness)
-            if failed.returncode == 2 and engine == "libfuzzer":
-                self.skipTest("clang libFuzzer runtime unavailable: " + failed.stdout[-300:])
+            if engine == "libfuzzer" and failed.returncode == 0:
+                result, = json.loads(failed.stdout)["results"]
+                if result["outcome"] == "skipped":
+                    self.skipTest(result["reason"])
             self.assertEqual(failed.returncode, 1, failed.stdout + failed.stderr)
             record = json.loads(witness.read_text(encoding="utf-8"))
             self.assertEqual(record["engine"], engine)
