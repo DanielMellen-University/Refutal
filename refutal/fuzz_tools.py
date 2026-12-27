@@ -36,7 +36,7 @@ def find_tool(name: str, root: Path, search: str) -> Path | None:
     if tool is None:
         return None
     try:
-        return None if tool.resolve(strict=True).is_relative_to(root) else tool
+        return None if tool.resolve(strict=True).is_relative_to(root.resolve(strict=True)) else tool
     except (OSError, RuntimeError):
         return None
 

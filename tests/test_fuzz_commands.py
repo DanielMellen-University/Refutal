@@ -32,7 +32,7 @@ class FuzzCommandTests(unittest.TestCase):
         run = afl_run(Path("/usr/bin/afl-fuzz"), Path("/job/t"), 3, 8, "in", "out")
         self.assertEqual(run[run.index("-s") + 1], "3")
         self.assertEqual(run[run.index("-V") + 1], "8")
-        self.assertEqual(run[-2:], ("/job/t", "@@"))
+        self.assertEqual(run[-2:], (str(Path("/job/t")), "@@"))
         self.assertEqual(afl_minimize(Path("/usr/bin/afl-tmin"), Path("/job/t"), "c", "m")[1:5], ("-i", "c", "-o", "m"))
 
     def test_cargo_fuzz_commands_and_project_layout(self):
