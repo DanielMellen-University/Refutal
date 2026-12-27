@@ -52,6 +52,7 @@ def _parser() -> argparse.ArgumentParser:
     run.add_argument("--allow-cbmc", action="store_true", help="run the installed checker on reviewed pinned C models")
     run.add_argument("--allow-kani", action="store_true", help="run preinstalled Kani on reviewed pinned Rust models")
     run.add_argument("--allow-tlc", action="store_true", help="run preinstalled TLC on reviewed pinned TLA+ models")
+    run.add_argument("--allow-fuzz", action="store_true", help="fuzz reviewed pinned harnesses with a fixed seed and time budget")
 
     listing = commands.add_parser("list", help="list configured checks without running them")
     listing.add_argument("--config", type=Path, default=Path("refutal.toml"))
@@ -121,7 +122,7 @@ def _configured_command(args: argparse.Namespace) -> int:
                 raise InputError("--github-annotations requires --warn-only")
             if args.github_summary is not None:
                 raise InputError("--github-summary requires --warn-only")
-        if args.command == "run" and args.warn_only and (args.allow_cbmc or args.allow_kani or args.allow_tlc):
+        if args.command == "run" and args.warn_only and (args.allow_cbmc or args.allow_kani or args.allow_tlc or args.allow_fuzz):
             raise InputError("--warn-only is for observed data; native checker opt-ins are not allowed")
         checks = read_config(args.config)
         if args.command == "list":
@@ -165,7 +166,7 @@ def _configured_command(args: argparse.Namespace) -> int:
 def _run_configured(args: argparse.Namespace, checks: tuple[ConfiguredCheck, ...], summary: BinaryIO | None) -> int:
     findings, witness = run_config(
         args.config, checks, selected=args.check, collect_witness=args.witness is not None, allow_cbmc=args.allow_cbmc,
-        allow_kani=args.allow_kani, allow_tlc=args.allow_tlc,
+        allow_kani=args.allow_kani, allow_tlc=args.allow_tlc, allow_fuzz=args.allow_fuzz,
     )
     report = findings_json(findings)
     # A completed advisory report remains available if a subsequent
