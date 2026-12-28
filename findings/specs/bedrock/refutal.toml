@@ -14,3 +14,14 @@ source = "wal.rs"
 sha256 = "cc5dbddd6ecdfea0ffa8bfb604a570e73cc93237ac056c865c8a915040ccb841"
 unwind = 8
 timeout = 90
+
+[[checks]]
+name = "bedrock-mvcc"
+target = "bedrock-models"
+adapter = "kani"
+
+[checks.kani]
+source = "mvcc.rs"
+sha256 = "d24d6857514e27cdd3c610d6b057407866136219f79ca2389c5f5271ce2fd762"
+unwind = 8
+timeout = 90

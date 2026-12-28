@@ -52,3 +52,13 @@ class BedrockInputsTests(unittest.TestCase):
         self.assertEqual(wal.kani.options.unwind, 8)
         self.assertEqual(wal.kani.options.timeout, 90)
         self.assertEqual(read_kani_source(config, wal.kani).encode(), (SPEC / "wal.rs").read_bytes())
+
+    def test_config_loads_the_exact_mvcc_bytes_as_a_distinct_check(self):
+        config = SPEC / "refutal.toml"
+        wal, mvcc = read_config(config)
+        self.assertEqual((wal.case.name, mvcc.case.name), ("bedrock-wal", "bedrock-mvcc"))
+        self.assertEqual(mvcc.target, wal.target)
+        self.assertEqual(mvcc.case.adapter, "kani")
+        self.assertEqual(mvcc.kani.options, wal.kani.options)
+        self.assertNotEqual(mvcc.kani.sha256, wal.kani.sha256)
+        self.assertEqual(read_kani_source(config, mvcc.kani).encode(), (SPEC / "mvcc.rs").read_bytes())
