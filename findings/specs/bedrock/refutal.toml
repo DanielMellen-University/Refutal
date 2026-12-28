@@ -11,7 +11,7 @@ adapter = "kani"
 
 [checks.kani]
 source = "wal.rs"
-sha256 = "cc5dbddd6ecdfea0ffa8bfb604a570e73cc93237ac056c865c8a915040ccb841"
+sha256 = "d3e87828e3b2c9fb712cafe3d4dc94176e853039116291c37b99ac0ab6e523ca"
 unwind = 8
 timeout = 90
 
