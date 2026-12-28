@@ -32,3 +32,39 @@ fn pending_image_hides_an_uncommitted_overwrite() {
     assert_eq!(read_page(&versions, 1, Some(latest_commit), uncommitted_disk), latest_commit);
     assert_eq!(read_page(&[], 1, Some(latest_commit), uncommitted_disk), latest_commit);
 }
+
+fn retain_flags(versions: &[(u8, u8); 2], snapshots: [Option<u8>; 3]) -> [bool; 2] {
+    let mut keep = [false; 2];
+    for snapshot in snapshots.into_iter().flatten() {
+        if let Some(index) = versions.iter().position(|(replaced, _)| *replaced > snapshot) {
+            keep[index] = true;
+        }
+    }
+    keep
+}
+
+#[cfg(kani)]
+#[kani::proof]
+fn collection_preserves_every_active_snapshot_read() {
+    let first: u8 = kani::any();
+    let second: u8 = kani::any();
+    let disk: u8 = kani::any();
+    let live0: bool = kani::any();
+    let live1: bool = kani::any();
+    let live2: bool = kani::any();
+    let versions = [(1, first), (2, second)];
+    let snapshots = [live0.then_some(0), live1.then_some(1), live2.then_some(2)];
+    let keep = retain_flags(&versions, snapshots);
+    let mut retained = [(0, 0); 2];
+    let mut count = 0;
+    for (version, keep) in versions.into_iter().zip(keep) {
+        if keep {
+            retained[count] = version;
+            count += 1;
+        }
+    }
+    for ts in snapshots.into_iter().flatten() {
+        assert_eq!(read_page(&versions, ts, None, disk), read_page(&retained[..count], ts, None, disk));
+    }
+    assert_eq!(keep, [live0, live1]);
+}

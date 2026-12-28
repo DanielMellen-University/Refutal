@@ -40,3 +40,4 @@ class BedrockInputsTests(unittest.TestCase):
         source = (SPEC / "mvcc.rs").read_text(encoding="utf-8")
         self.assertIn("older_snapshot_selects_first_newer_version", discover_harnesses(source))
         self.assertIn("pending_image_hides_an_uncommitted_overwrite", discover_harnesses(source))
+        self.assertIn("collection_preserves_every_active_snapshot_read", discover_harnesses(source))
