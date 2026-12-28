@@ -1,0 +1,17 @@
+version = 1
+
+[[targets]]
+name = "monolith"
+repo = "DanielMellen-University/MONOLITH"
+
+[[checks]]
+name = "focus-window-handoff"
+target = "monolith"
+adapter = "tla"
+
+[checks.tla]
+spec = "MonolithFocus.tla"
+config = "Focus.cfg"
+spec_sha256 = "58679726c876e0d45229bb38388eabb75248892700c28930c38ce8005075c2d2"
+config_sha256 = "64531e2e1d7f6e6e671597fa3b70a857041177108b1e59b0d2395a305b684298"
+timeout = 30

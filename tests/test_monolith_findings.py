@@ -4,9 +4,14 @@ import json
 from pathlib import Path
 import unittest
 
+from refutal.config import read_config
+from refutal.tlc_lex import check_standalone
+from refutal.tlc_source import read_tlc_source
+
 ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / "findings/specs/monolith"
 REPORT = ROOT / "findings/monolith.md"
+CONFIG = MODELS / "refutal.toml"
 
 
 class MonolithFindingsTests(unittest.TestCase):
@@ -22,3 +27,11 @@ class MonolithFindingsTests(unittest.TestCase):
             self.assertTrue(path.startswith("src/"))
             self.assertRegex(record["blob"], r"^[0-9a-f]{40}$")
             self.assertRegex(record["lines"], r"^\d+-\d+(,\d+-\d+)*$")
+
+    def test_focus_model_adapter_and_exact_pins(self):
+        record = next(r for r in read_config(CONFIG) if r.case.name == "focus-window-handoff")
+        self.assertEqual(record.target, "DanielMellen-University/MONOLITH")
+        self.assertEqual(record.case.adapter, "tla")
+        source = read_tlc_source(MODELS, record.tla)
+        check_standalone(record.tla, source)
+        self.assertIn(b"FocusIsLive", source.config)
