@@ -61,6 +61,22 @@ class EvidenceFile:
         except (ValueError, RecursionError) as exc:
             raise InputError("invalid saved result JSON") from exc
 
+    def save(self, payload: bytes) -> None:
+        """Create one private sibling without overwriting files or links."""
+        name = self.path.name + ".explanation.txt"
+        try:
+            fd = self.open_child(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | _NOFOLLOW | _BINARY)
+        except FileExistsError as exc:
+            raise InputError("explanation already exists; use --stdout-only to print again") from exc
+        except OSError as exc:
+            raise InputError("could not create the sibling explanation") from exc
+        try:
+            with os.fdopen(fd, "wb") as file:
+                if file.write(payload) != len(payload):
+                    raise OSError("incomplete explanation")
+        except OSError as exc:
+            raise InputError("could not finish writing the sibling explanation") from exc
+
 
 @contextmanager
 def open_evidence(path: Path):
