@@ -169,3 +169,9 @@ class MonolithFindingsTests(unittest.TestCase):
         self.assertIn(b"ByteLimit = 16777216", source.config)
         self.assertIn(b"LineLimit = 65536", source.config)
         self.assertIn(b"ExpectedAcceptance", source.config)
+
+    def test_document_open_model_accounts_for_final_line(self):
+        record = next(r for r in read_config(CONFIG) if r.case.name == "document-text-budget")
+        source = read_tlc_source(MODELS, record.tla)
+        self.assertIn(b"p.n[1] < LineLimit", source.spec)
+        self.assertIn(b"p.n[1] + 1 <= LineLimit", source.spec)

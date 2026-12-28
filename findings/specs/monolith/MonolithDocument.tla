@@ -13,16 +13,19 @@ Probe(kind, n) == [kind |-> kind, n |-> n]
 ChunkProbes ==
     {Probe("chunk", <<prior, incoming>>) :
         prior \in ByteCounts, incoming \in ByteCounts}
-Probes == ChunkProbes
+OpenLineProbes == {Probe("open-lines", <<separators>>) : separators \in LineCounts}
+Probes == ChunkProbes \cup OpenLineProbes
 
 ChunkOK(prior, incoming) ==
     prior <= ByteLimit /\ incoming <= ByteLimit - prior
 
 Guard(p) ==
     CASE p.kind = "chunk" -> ChunkOK(p.n[1], p.n[2])
+      [] p.kind = "open-lines" -> p.n[1] < LineLimit
 
 Expected(p) ==
     CASE p.kind = "chunk" -> p.n[1] + p.n[2] <= ByteLimit
+      [] p.kind = "open-lines" -> p.n[1] + 1 <= LineLimit
 
 Init == \E selected \in Probes:
     /\ probe = selected
