@@ -1,0 +1,36 @@
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from refutal.explain_file import open_evidence
+from refutal.jsonio import InputError
+
+
+class ExplainFileTests(unittest.TestCase):
+    def test_read_selection_is_bounded_and_does_not_echo_raw_json_errors(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp).resolve() / "result.json"
+            path.write_bytes(b'{"case":"queue"}')
+            with open_evidence(path) as evidence:
+                self.assertEqual(evidence.read(), {"case": "queue"})
+                with patch("refutal.explain_file.MAX_DOCUMENT_BYTES", 4):
+                    with self.assertRaisesRegex(InputError, "limit"):
+                        evidence.read()
+            path.write_bytes(b'{"private":1,"private":2}')
+            with open_evidence(path) as evidence:
+                with self.assertRaisesRegex(InputError, "^invalid saved result JSON$"):
+                    evidence.read()
+
+    def test_symlink_input_is_rejected(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            target, link = root / "result.json", root / "link.json"
+            target.write_text("{}", encoding="utf-8")
+            try:
+                link.symlink_to(target)
+            except (NotImplementedError, OSError):
+                self.skipTest("symlinks are not available on this runner")
+            with open_evidence(link) as evidence:
+                with self.assertRaisesRegex(InputError, "not a link"):
+                    evidence.read()
