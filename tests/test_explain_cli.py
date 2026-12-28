@@ -47,3 +47,42 @@ class ExplainCliTests(unittest.TestCase):
             self.assertEqual(result.returncode, 2, result.stderr)
             self.assertEqual(result.stdout, b"")
             self.assertEqual(list(path.parent.iterdir()), [path])
+
+    def test_all_checker_kinds_have_numbered_cli_snapshots_from_fixture_data(self):
+        common = {"version": 1, "case": "queue"}
+        failure = {"step": 0, "invariant": "capacity", "detail": "hidden"}
+        fixtures = {
+            "cbmc": (
+                {"trace": [{"stepType": "failure", "property": "capacity",
+                            "sourceLocation": {"file": "fixtures/queue.c", "line": 4}}]},
+                "CBMC: queue\n1. The check capacity failed at recorded step 0. (queue.c:4)\n",
+            ),
+            "kani": (
+                {"model": {"source": "fixtures/queue.rs"},
+                 "failure": {"identifier": "capacity", "line": 4, "trace_available": False}},
+                "Kani: queue\n1. The witness contains no recorded trace.\n"
+                "2. The check capacity failed at recorded step 0. (queue.rs:4)\n",
+            ),
+            "fuzz": (
+                {"input_b64": "opaque fixture bytes", "violation": {**failure, "invariant": "crash"}},
+                "Fuzz checker: queue\n"
+                "1. The saved result records a failing input; its contents and replay details are omitted.\n"
+                "2. It does not record the intervening state changes or establish the cause.\n"
+                "3. The check crash failed at recorded step 0.\n",
+            ),
+            "tlc": (
+                {"states": [{"index": 0, "changed": {"count": "1"}}], "classification": "invariant"},
+                "TLC: queue\n1. TLC recorded the initial state with 1 variable.\n"
+                "2. The check capacity failed at recorded step 0.\n",
+            ),
+        }
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            for kind, (data, expected) in fixtures.items():
+                with self.subTest(kind=kind):
+                    path = root / f"{kind}.json"
+                    path.write_text(json.dumps({**common, "kind": kind, "violation": failure, **data}), encoding="utf-8")
+                    result = invoke(path)
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(result.stdout, expected.encode("utf-8"))
+                    self.assertEqual(path.with_name(path.name + ".explanation.txt").read_bytes(), result.stdout)
