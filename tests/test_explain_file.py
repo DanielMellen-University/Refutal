@@ -47,3 +47,34 @@ class ExplainFileTests(unittest.TestCase):
                     evidence.save(b"replacement")
             self.assertEqual(path.read_bytes(), b"{}")
             self.assertEqual(sibling.read_bytes(), b"safe\n")
+
+    def test_exclusive_sidecar_does_not_follow_an_existing_link(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            path, other = root / "result.json", root / "unrelated.txt"
+            path.write_bytes(b"{}")
+            other.write_bytes(b"untouched")
+            sibling = path.with_name("result.json.explanation.txt")
+            try:
+                sibling.symlink_to(other)
+            except (NotImplementedError, OSError):
+                self.skipTest("symlinks are not available on this runner")
+            with open_evidence(path) as evidence:
+                with self.assertRaisesRegex(InputError, "already exists"):
+                    evidence.save(b"replacement")
+            self.assertEqual(other.read_bytes(), b"untouched")
+
+    def test_directory_link_is_rejected_before_sibling_creation(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            real, aliased = root / "owned", root / "alias"
+            real.mkdir()
+            (real / "result.json").write_bytes(b"{}")
+            try:
+                aliased.symlink_to(real, target_is_directory=True)
+            except (NotImplementedError, OSError):
+                self.skipTest("directory symlinks are not available on this runner")
+            with self.assertRaisesRegex(InputError, "must not use a link"):
+                with open_evidence(aliased / "result.json"):
+                    self.fail("link was accepted")
+            self.assertFalse((real / "result.json.explanation.txt").exists())

@@ -28,7 +28,9 @@ class EvidenceFile:
     directory: os.stat_result
     directory_fd: int | None
 
-    def open_child(self, name: str, flags: int, mode: int = 0o600) -> int:
+    def _open_child(self, name: str, flags: int, mode: int = 0o600) -> int:
+        if name in ("", ".", "..") or any(char in name for char in ("/", "\\", ":")):
+            raise InputError("saved result child name is not portable")
         if self.directory_fd is not None:
             return os.open(name, flags, mode, dir_fd=self.directory_fd)
         if (
@@ -46,7 +48,7 @@ class EvidenceFile:
                 before = self.path.lstat()
             if not _regular(before):
                 raise InputError("saved result must be a regular file, not a link")
-            fd = self.open_child(self.path.name, os.O_RDONLY | _NOFOLLOW | _NONBLOCK | _BINARY)
+            fd = self._open_child(self.path.name, os.O_RDONLY | _NOFOLLOW | _NONBLOCK | _BINARY)
             with os.fdopen(fd, "rb") as file:
                 opened = os.fstat(file.fileno())
                 if not _regular(opened) or not os.path.samestat(opened, before):
@@ -65,7 +67,7 @@ class EvidenceFile:
         """Create one private sibling without overwriting files or links."""
         name = self.path.name + ".explanation.txt"
         try:
-            fd = self.open_child(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | _NOFOLLOW | _BINARY)
+            fd = self._open_child(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | _NOFOLLOW | _BINARY)
         except FileExistsError as exc:
             raise InputError("explanation already exists; use --stdout-only to print again") from exc
         except OSError as exc:
