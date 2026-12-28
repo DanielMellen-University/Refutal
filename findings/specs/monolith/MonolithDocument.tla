@@ -1,5 +1,5 @@
 ---- MODULE MonolithDocument ----
-EXTENDS Naturals, Sequences
+EXTENDS Integers, Sequences
 
 CONSTANTS ByteLimit, LineLimit
 VARIABLES probe, accepted

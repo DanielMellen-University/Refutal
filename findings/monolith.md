@@ -10,3 +10,15 @@ This report records bounded models derived from a read-only source review. It do
 - **Document budget:** the text editor bounds raw open bytes and normalized line count, save serialization bytes (including separators) and line count, and replacement edits by retained size plus insertion. The production limits are 16 MiB and 65,536 lines.
 
 No checker result has been recorded for this checkpoint.
+
+## Check profiles and invocation
+
+The [Refutal configuration](specs/monolith/refutal.toml) has three named TLC checks but the adapter permits at most two opt-in models per invocation. Run the two focus profiles together and the document profile separately, with one already installed and explicitly SHA-256-pinned TLC jar:
+
+```sh
+python -m refutal list --config findings/specs/monolith/refutal.toml --json
+python -m refutal run --config findings/specs/monolith/refutal.toml --allow-tlc --strict --check focus-window-handoff --check focus-single-window
+python -m refutal run --config findings/specs/monolith/refutal.toml --allow-tlc --strict --check document-text-budget
+```
+
+The profiles use a 30-second budget each. An opt-in does not install any checker or run a repository checkout.

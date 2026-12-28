@@ -36,6 +36,6 @@ adapter = "tla"
 [checks.tla]
 spec = "MonolithDocument.tla"
 config = "Document.cfg"
-spec_sha256 = "a898f21384404ff1f7b4145c20faf3dc75a9c7fd1a4baa99056d244e505e2c24"
+spec_sha256 = "78f8eaf29c3832b378e6159bf3ae262da1576d32be7218ac1e7b22ba7ad09328"
 config_sha256 = "e1576ef95e8c7a1dbb271f8a63bf5d2212cbd26ab4e750e923c4483894a04a3d"
 timeout = 30

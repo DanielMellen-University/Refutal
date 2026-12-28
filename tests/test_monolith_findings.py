@@ -228,3 +228,12 @@ class MonolithFindingsTests(unittest.TestCase):
 
     def test_document_guard_arithmetic_matches_unbounded_reference(self):
         self.assertEqual(document_fixture_results(), 405)
+
+    def test_three_checks_partition_into_adapter_safe_opt_in_groups(self):
+        checks = read_config(CONFIG)
+        self.assertEqual(len(checks), 3)
+        focus = {r.case.name for r in checks if r.tla.spec == "MonolithFocus.tla"}
+        document = {r.case.name for r in checks if r.tla.spec == "MonolithDocument.tla"}
+        self.assertEqual(focus, {"focus-single-window", "focus-window-handoff"})
+        self.assertEqual(document, {"document-text-budget"})
+        self.assertEqual({r.tla.options.timeout for r in checks}, {30})
