@@ -49,6 +49,38 @@ def transition(state, action, window):
 
 EMPTY = (), frozenset(), 0
 
+def reachable_focus(slots):
+    queued = [EMPTY]
+    seen = {EMPTY}
+    edges = 0
+    for state in queued:
+        stack, hidden, active = state
+        for action in ("create", "raise", "close", "minimize"):
+            for window in range(1, slots + 1):
+                after = transition(state, action, window)
+                if after is None:
+                    continue
+                order, invisible, selected = after
+                visible = [candidate for candidate in order if candidate not in invisible]
+                if (len(order) != len(set(order)) or invisible - set(order)
+                        or selected != (visible[-1] if visible else 0)):
+                    raise AssertionError((state, action, window, after))
+                if action == "close" and window != active and selected != active:
+                    raise AssertionError(("changed nonfocused close", state, after))
+                if action == "close" and window in order:
+                    raise AssertionError(("retained closed window", state, after))
+                if action == "raise" and (window in invisible or selected != window):
+                    raise AssertionError(("raise did not restore", state, after))
+                if action == "minimize" and (window not in invisible or selected == window):
+                    raise AssertionError(("minimized window still active", state, after))
+                if stack and not set(hidden) <= set(stack):
+                    raise AssertionError(("bad predecessor hidden state", state))
+                edges += 1
+                if after not in seen:
+                    seen.add(after)
+                    queued.append(after)
+    return len(seen), edges
+
 
 class MonolithFindingsTests(unittest.TestCase):
     def test_exact_target_provenance(self):
@@ -113,3 +145,11 @@ class MonolithFindingsTests(unittest.TestCase):
         self.assertIsNone(transition(state, "minimize", 2))
         self.assertEqual(transition(state, "raise", 2), ((1, 2), frozenset(), 2))
         self.assertEqual(transition(state, "minimize", 1), ((2, 1), frozenset({1, 2}), 0))
+
+    def test_finite_focus_mirror_reaches_all_one_window_states(self):
+        self.assertEqual(reachable_focus(1), (3, 6))
+
+    def test_finite_focus_mirror_checks_multiwindow_transition_constraints(self):
+        states, edges = reachable_focus(3)
+        self.assertGreater(states, 50)
+        self.assertGreater(edges, 350)
