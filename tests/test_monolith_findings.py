@@ -13,6 +13,42 @@ MODELS = ROOT / "findings/specs/monolith"
 REPORT = ROOT / "findings/monolith.md"
 CONFIG = MODELS / "refutal.toml"
 
+def transition(state, action, window):
+    """Independent finite mirror of quiescent focus, using IDs not pointers."""
+    stack, hidden, active = state
+    ordered = list(stack)
+    invisible = set(hidden)
+    if action == "create":
+        if window in ordered:
+            return None
+        ordered.append(window)
+        active = window
+    elif window not in ordered:
+        return None
+    elif action == "raise":
+        ordered.remove(window)
+        ordered.append(window)
+        invisible.discard(window)
+        active = window
+    elif action == "close":
+        ordered.remove(window)
+        invisible.discard(window)
+    elif action == "minimize":
+        if window in invisible:
+            return None
+        invisible.add(window)
+    else:
+        raise ValueError(action)
+    if action in ("close", "minimize") and window == active:
+        active = next((w for w in reversed(ordered) if w not in invisible), 0)
+        if active:
+            ordered.remove(active)
+            ordered.append(active)
+    return tuple(ordered), frozenset(invisible), active
+
+
+EMPTY = (), frozenset(), 0
+
 
 class MonolithFindingsTests(unittest.TestCase):
     def test_exact_target_provenance(self):
@@ -53,3 +89,10 @@ class MonolithFindingsTests(unittest.TestCase):
         source = read_tlc_source(MODELS, record.tla)
         self.assertIn(b"Create(w)", source.spec)
         self.assertIn(b"UniqueWindowIds", source.config)
+
+    def test_focus_fixtures_close_promotes_visible_survivor(self):
+        state = transition(EMPTY, "create", 1)
+        state = transition(state, "create", 2)
+        state = transition(state, "minimize", 2)
+        state = transition(state, "create", 3)
+        self.assertEqual(transition(state, "close", 3), ((2, 1), frozenset({2}), 1))
