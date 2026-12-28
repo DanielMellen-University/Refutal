@@ -27,3 +27,15 @@ config = "FocusOne.cfg"
 spec_sha256 = "ea5c7910e2969b8b78b08fb6f16ce8e697c1d3a307a4bac9b0e10adfc8ec080a"
 config_sha256 = "da49789c91aa35f1dcd0fa1b3263ecf24bf8325836498285ee515327f555bd5a"
 timeout = 30
+
+[[checks]]
+name = "document-text-budget"
+target = "monolith"
+adapter = "tla"
+
+[checks.tla]
+spec = "MonolithDocument.tla"
+config = "Document.cfg"
+spec_sha256 = "ebdbfde9b8105e44861dad0f074cb65ad1e610487266ba3f7ad56859ea6eeec5"
+config_sha256 = "e1576ef95e8c7a1dbb271f8a63bf5d2212cbd26ab4e750e923c4483894a04a3d"
+timeout = 30

@@ -161,3 +161,11 @@ class MonolithFindingsTests(unittest.TestCase):
             source = read_tlc_source(MODELS, record.tla)
             check_standalone(record.tla, source)
             self.assertIn(f"Slots = {slots}".encode(), source.config)
+
+    def test_document_model_is_pinned_and_uses_production_caps(self):
+        record = next(r for r in read_config(CONFIG) if r.case.name == "document-text-budget")
+        source = read_tlc_source(MODELS, record.tla)
+        check_standalone(record.tla, source)
+        self.assertIn(b"ByteLimit = 16777216", source.config)
+        self.assertIn(b"LineLimit = 65536", source.config)
+        self.assertIn(b"ExpectedAcceptance", source.config)
