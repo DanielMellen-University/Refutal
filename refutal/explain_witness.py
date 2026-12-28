@@ -2,7 +2,7 @@
 
 from typing import Any
 
-from .explanation import Explanation, Step, label
+from .explanation import Explanation, Location, Step, label, location
 from .jsonio import InputError
 
 MAX_EVENTS = 256
@@ -36,8 +36,8 @@ def event_rows(raw: object) -> list[dict]:
     return raw
 
 
-def failed_step(hit: dict[str, Any]) -> Step:
-    return Step(f"The check {label(hit['invariant'])} failed at recorded step {hit['step']}.")
+def failed_step(hit: dict[str, Any], where: Location | None = None) -> Step:
+    return Step(f"The check {label(hit['invariant'])} failed at recorded step {hit['step']}.", where)
 
 
 def observed(raw: dict, name: str, hit: dict) -> Explanation:
@@ -47,6 +47,11 @@ def observed(raw: dict, name: str, hit: dict) -> Explanation:
     steps = [Step(f"The trace recorded state {index} with {len(row)} fields.")
              for index, row in enumerate(rows)]
     return Explanation(f"Observed trace: {label(name)}", (*steps, failed_step(hit)))
+
+
+def _cbmc_location(row: dict) -> Location | None:
+    source = row.get("sourceLocation")
+    return location(source.get("file"), source.get("line")) if isinstance(source, dict) else None
 
 
 def _cbmc_step(row: dict, index: int) -> Step:
@@ -63,7 +68,7 @@ def _cbmc_step(row: dict, index: int) -> Step:
     kind = row.get("stepType")
     if not isinstance(kind, str) or kind not in description:
         raise InputError("unsupported CBMC event kind")
-    return Step(f"CBMC recorded {description[kind]} at step {index}.")
+    return Step(f"CBMC recorded {description[kind]} at step {index}.", _cbmc_location(row))
 
 
 def cbmc(raw: dict, name: str, hit: dict) -> Explanation:
@@ -75,4 +80,4 @@ def cbmc(raw: dict, name: str, hit: dict) -> Explanation:
     ):
         raise InputError("CBMC failure does not agree with its terminal event")
     steps = [_cbmc_step(row, index) for index, row in enumerate(rows[:-1])]
-    return Explanation(f"CBMC: {label(name)}", (*steps, failed_step(hit)))
+    return Explanation(f"CBMC: {label(name)}", (*steps, failed_step(hit, _cbmc_location(rows[-1]))))
