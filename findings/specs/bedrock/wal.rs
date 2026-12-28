@@ -19,3 +19,13 @@ fn redo_committed_image() {
     let after: u8 = kani::any();
     assert_eq!(recover_one(disk, true, before, after), after);
 }
+
+#[cfg(kani)]
+#[kani::proof]
+fn undo_noncommitted_image() {
+    let disk: u8 = kani::any();
+    let before: u8 = kani::any();
+    let after: u8 = kani::any();
+    // Both an explicit abort and an in-flight transaction use the undo path.
+    assert_eq!(recover_one(disk, false, before, after), before);
+}
