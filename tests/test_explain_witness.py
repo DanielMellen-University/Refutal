@@ -24,3 +24,18 @@ class WitnessTests(unittest.TestCase):
         for bad in ([], [{}] * 257, [None]):
             with self.subTest(bad=bad[:3]), self.assertRaises(InputError):
                 event_rows(bad)
+
+    def test_observed_trace_uses_metadata_not_literal_state(self):
+        from refutal.explain_witness import observed
+        from refutal.explanation import render
+
+        raw = witness(step=1)
+        raw["states"] = [{"size": "not for display"}, {"size": 12345}]
+        self.assertEqual(render(observed(raw, raw["case"], raw["violation"])), (
+            "Observed trace: queue-bound\n"
+            "1. The trace recorded state 0 with 1 fields.\n"
+            "2. The trace recorded state 1 with 1 fields.\n"
+            "3. The check queue.bound failed at recorded step 1."
+        ))
+        with self.assertRaises(InputError):
+            observed(raw, raw["case"], {**raw["violation"], "step": 0})
