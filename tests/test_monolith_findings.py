@@ -181,3 +181,10 @@ class MonolithFindingsTests(unittest.TestCase):
         source = read_tlc_source(MODELS, record.tla)
         self.assertIn(b"Separators(lines)", source.spec)
         self.assertIn(b"ByteLimit - sep - a", source.spec)
+
+    def test_document_edit_model_uses_real_line_and_byte_remainders(self):
+        record = next(r for r in read_config(CONFIG) if r.case.name == "document-text-budget")
+        source = read_tlc_source(MODELS, record.tla)
+        self.assertIn(b"ByteLimit - retained", source.spec)
+        self.assertIn(b"LineLimit - retained", source.spec)
+        self.assertIn(b"EffectiveLines", source.spec)
