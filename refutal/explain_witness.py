@@ -152,7 +152,11 @@ def tlc(raw: dict, name: str, hit: dict) -> Explanation:
     ending = _tlc_ending(raw, len(rows))
     if ending is not None:
         steps.append(ending)
-    return Explanation(f"TLC: {label(name)}", (*steps, failed_step(hit)))
+    if raw.get("classification") == "liveness" and hit["invariant"] == "temporal properties":
+        terminal = Step(f"TLC recorded a temporal-properties failure at step {hit['step']}.")
+    else:
+        terminal = failed_step(hit)
+    return Explanation(f"TLC: {label(name)}", (*steps, terminal))
 
 
 def _tlc_ending(raw: dict, size: int) -> Step | None:
