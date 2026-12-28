@@ -20,3 +20,9 @@ class SiliconFindingTests(unittest.TestCase):
         self.assertEqual(check.kani.options.unwind, 8)
         source = read_kani_source(CONFIG, check.kani)
         self.assertEqual(discover_harnesses(source), ("allocation_respects_capacity_and_first_free",))
+
+    def test_retirement_pin_and_proof_discovery(self):
+        check = next(check for check in read_config(CONFIG) if check.case.name == "retirement")
+        self.assertEqual(check.kani.options.unwind, 1)
+        source = read_kani_source(CONFIG, check.kani)
+        self.assertEqual(discover_harnesses(source), ("retirement_only_clears_requested_live_worker",))
