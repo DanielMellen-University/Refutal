@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 import unittest
+from refutal.kani_discovery import discover_harnesses
 
 ROOT = Path(__file__).resolve().parents[1]
 FINDINGS = ROOT / "findings"
@@ -26,3 +27,7 @@ class BedrockInputsTests(unittest.TestCase):
         for source, blob in target["sources"].items():
             with self.subTest(source=source):
                 self.assertRegex(blob, r"^[0-9a-f]{40}$")
+
+    def test_wal_source_uses_discoverable_top_level_proofs(self):
+        source = (SPEC / "wal.rs").read_text(encoding="utf-8")
+        self.assertIn("redo_committed_image", discover_harnesses(source))
