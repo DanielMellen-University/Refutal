@@ -41,3 +41,16 @@ class ExplanationTests(unittest.TestCase):
             "1. The saved result records 3 observed steps, not their inputs or state changes.\n"
             "2. The check queue.bound failed at recorded step 2."
         ))
+
+    def test_report_preserves_known_incomplete_scope_without_echoing_reason(self):
+        from refutal.evidence import Finding
+        from refutal.explain_findings import from_finding
+        from refutal.runner import Violation
+
+        row = Finding(
+            "queue", "demo", "counterexample", 0.0, {}, "bounded_cbmc", 1,
+            Violation(0, "queue.bound", "hidden"), "other paths hit the bound, so verification is incomplete; hidden",
+        )
+        output = render(from_finding(row))
+        self.assertIn("verification is incomplete.", output)
+        self.assertNotIn("hidden", output)

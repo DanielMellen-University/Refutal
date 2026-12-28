@@ -24,7 +24,11 @@ def from_finding(finding: Finding) -> Explanation:
         }[finding.outcome]
         return Explanation(heading, (Step(outcome),))
     hit = finding.counterexample
-    return Explanation(heading, (
+    steps = [
         Step(f"The saved result records {finding.observed_steps} observed steps, not their inputs or state changes."),
-        Step(f"The check {label(hit.invariant)} failed at recorded step {hit.step}."),
-    ))
+    ]
+    incomplete = "so verification is incomplete"
+    if finding.scope == "bounded_cbmc" and finding.reason and incomplete in finding.reason:
+        steps.append(Step("The saved result also reports an unwind bound, so verification is incomplete."))
+    steps.append(Step(f"The check {label(hit.invariant)} failed at recorded step {hit.step}."))
+    return Explanation(heading, tuple(steps))
