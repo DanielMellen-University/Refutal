@@ -121,6 +121,7 @@ class WitnessTests(unittest.TestCase):
         from refutal.explanation import render
 
         raw = witness("tlc", step=2)
+        raw["classification"] = "invariant"
         raw["states"] = [
             {"index": 0, "changed": {"count": "0", "phase": "private"}},
             {"index": 1, "changed": {"count": "1"}},
@@ -133,5 +134,21 @@ class WitnessTests(unittest.TestCase):
             "4. The check queue.bound failed at recorded step 2."
         ))
         raw["states"][1]["index"] = 2
+        with self.assertRaises(InputError):
+            tlc(raw, raw["case"], raw["violation"])
+
+    def test_tlc_terminal_form_is_explicit_and_checked(self):
+        from refutal.explain_witness import tlc
+        from refutal.explanation import render
+
+        raw = witness("tlc", step=1)
+        raw.update(
+            states=[{"index": 0, "changed": {"phase": "start"}}, {"index": 1, "changed": {}}],
+            classification="liveness", terminal={"kind": "loop", "index": 0},
+        )
+        self.assertIn("TLC recorded a return to state 0.", render(tlc(raw, raw["case"], raw["violation"])))
+        raw["terminal"] = {"kind": "stutter", "index": 1}
+        self.assertIn("state 1 repeating without change.", render(tlc(raw, raw["case"], raw["violation"])))
+        raw["terminal"]["index"] = 0
         with self.assertRaises(InputError):
             tlc(raw, raw["case"], raw["violation"])
