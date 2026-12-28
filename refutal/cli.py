@@ -10,11 +10,13 @@ from typing import BinaryIO
 from .advisory import RunMode, completed_exit
 from .config import ConfiguredCheck, read_config
 from .evidence import findings_json, read_findings, run_config
+from .explain_file import open_evidence
+from .explain_result import explain_result, explanation_payload
 from .github_advisory import annotations, protect_log_text, render_summary
 from .jsonio import InputError, MAX_DOCUMENT_BYTES, decode_json, load_json
 from .kani_witness import replay_kani
 from .repo_cli import add_repo_arguments, repository_command
-from .report import advisory_warning, explain_finding, render_json, render_text, summarize_findings
+from .report import advisory_warning, render_json, render_text, summarize_findings
 from .suite import run_manifest
 from .summary_file import append_summary, open_summary
 from .witness import replay
@@ -58,9 +60,10 @@ def _parser() -> argparse.ArgumentParser:
     listing.add_argument("--config", type=Path, default=Path("refutal.toml"))
     listing.add_argument("--json", action="store_true")
 
-    explain = commands.add_parser("explain", help="explain a saved result or replay witness")
+    explain = commands.add_parser("explain", help="explain saved evidence without replay or checker execution")
     explain.add_argument("file", type=Path)
-    explain.add_argument("--check", help="explain only the named check from a saved report")
+    explain.add_argument("--check", help="explain only the named check from saved evidence")
+    explain.add_argument("--stdout-only", action="store_true", help="print without creating a sibling file")
 
     report = commands.add_parser("report", help="summarize saved JSON results by target")
     report.add_argument("file", type=Path)
@@ -143,23 +146,19 @@ def _configured_command(args: argparse.Namespace) -> int:
         with destination as summary:
             return _run_configured(args, checks, summary)
 
-    raw = load_json(args.file)
-    if args.command == "explain" and isinstance(raw, dict) and "case" in raw:
-        result = replay(raw)
-        if args.check is not None and args.check != result.name:
-            raise InputError(f"no matching check {args.check!r}")
-        print(render_text([result]))
+    if args.command == "explain":
+        with open_evidence(args.file) as source:
+            payload = explanation_payload(explain_result(source.read(), check=args.check))
+            if not args.stdout_only:
+                source.save(payload)
+        stream = getattr(sys.stdout, "buffer", None)
+        if stream is None:
+            sys.stdout.write(payload.decode("utf-8"))
+        else:
+            stream.write(payload)
         return 0
 
-    findings = read_findings(raw)
-    if args.command == "report":
-        print(summarize_findings(findings))
-    else:
-        selected = [item for item in findings if args.check is None or item.check == args.check]
-        if not selected:
-            raise InputError("no matching checks in saved results")
-        for item in selected:
-            print(explain_finding(item))
+    print(summarize_findings(read_findings(load_json(args.file))))
     return 0
 
 
