@@ -119,3 +119,13 @@ def kani(raw: dict, name: str, hit: dict) -> Explanation:
         steps.append(Step(f"The witness contains {_quantity(len(groups), 'input group')}; contents are omitted."))
     steps.append(failed_step(hit, where))
     return Explanation(f"Kani: {label(name)}", tuple(steps))
+
+
+def fuzz(raw: dict, name: str, hit: dict) -> Explanation:
+    if hit["step"] != 0 or hit["invariant"] != "crash" or not isinstance(raw.get("input_b64"), str):
+        raise InputError("invalid recorded fuzz failure metadata")
+    return Explanation(f"Fuzz checker: {label(name)}", (
+        Step("The saved result records a failing input; its contents and replay details are omitted."),
+        Step("It does not record the intervening state changes or establish the cause."),
+        failed_step(hit),
+    ))

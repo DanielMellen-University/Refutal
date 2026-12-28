@@ -101,3 +101,17 @@ class WitnessTests(unittest.TestCase):
             "2. The witness contains 1 input group; contents are omitted.\n"
             "3. The check queue.bound failed at recorded step 0."
         ))
+
+    def test_fuzz_projection_ignores_opaque_input_commands_and_failure_prose(self):
+        from refutal.explain_witness import fuzz
+        from refutal.explanation import render
+
+        raw = witness("fuzz")
+        raw["violation"]["invariant"] = "crash"
+        raw.update(input_b64="opaque placeholder", replay_command=["not read"], source_b64="not read")
+        self.assertEqual(render(fuzz(raw, raw["case"], raw["violation"])), (
+            "Fuzz checker: queue-bound\n"
+            "1. The saved result records a failing input; its contents and replay details are omitted.\n"
+            "2. It does not record the intervening state changes or establish the cause.\n"
+            "3. The check crash failed at recorded step 0."
+        ))
