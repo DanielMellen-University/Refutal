@@ -32,6 +32,7 @@ class BedrockInputsTests(unittest.TestCase):
         source = (SPEC / "wal.rs").read_text(encoding="utf-8")
         self.assertIn("redo_committed_image", discover_harnesses(source))
         self.assertIn("undo_noncommitted_image", discover_harnesses(source))
+        self.assertIn("undo_does_not_erase_a_later_commit", discover_harnesses(source))
 
     def test_mvcc_source_uses_discoverable_top_level_proofs(self):
         source = (SPEC / "mvcc.rs").read_text(encoding="utf-8")

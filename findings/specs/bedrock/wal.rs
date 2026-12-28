@@ -1,14 +1,29 @@
 // Standalone model of src/recovery.rs, not a build of the Bedrock crate.
 // A byte represents a whole page image. Valid records are assumed.
-fn recover_one(disk: u8, committed: bool, before: u8, after: u8) -> u8 {
+struct Write {
+    committed: bool,
+    before: u8,
+    after: u8,
+}
+
+fn recover_page(disk: u8, writes: &[Write]) -> u8 {
     let mut page = disk;
-    if committed {
-        page = after;
+    for write in writes {
+        if write.committed {
+            page = write.after;
+        }
     }
-    if !committed {
-        page = before;
+    for (at, write) in writes.iter().enumerate().rev() {
+        let later_commit = writes[at + 1..].iter().any(|later| later.committed);
+        if !write.committed && !later_commit {
+            page = write.before;
+        }
     }
     page
+}
+
+fn recover_one(disk: u8, committed: bool, before: u8, after: u8) -> u8 {
+    recover_page(disk, &[Write { committed, before, after }])
 }
 
 #[cfg(kani)]
@@ -28,4 +43,18 @@ fn undo_noncommitted_image() {
     let after: u8 = kani::any();
     // Both an explicit abort and an in-flight transaction use the undo path.
     assert_eq!(recover_one(disk, false, before, after), before);
+}
+
+#[cfg(kani)]
+#[kani::proof]
+fn undo_does_not_erase_a_later_commit() {
+    let disk: u8 = kani::any();
+    let before: u8 = kani::any();
+    let aborted: u8 = kani::any();
+    let committed: u8 = kani::any();
+    let writes = [
+        Write { committed: false, before, after: aborted },
+        Write { committed: true, before, after: committed },
+    ];
+    assert_eq!(recover_page(disk, &writes), committed);
 }
