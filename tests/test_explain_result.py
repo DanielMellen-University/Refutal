@@ -17,3 +17,11 @@ class ExplainResultTests(unittest.TestCase):
             replay.assert_not_called()
         with self.assertRaisesRegex(InputError, "no matching check"):
             explain_result(witness, check="another")
+
+    def test_explanation_payload_bounds_utf8_bytes_and_keeps_one_final_newline(self):
+        from refutal.explain_result import MAX_EXPLANATION_BYTES, explanation_payload
+
+        self.assertEqual(explanation_payload("A report"), b"A report\n")
+        self.assertEqual(len(explanation_payload("a" * (MAX_EXPLANATION_BYTES - 1))), MAX_EXPLANATION_BYTES)
+        with self.assertRaisesRegex(InputError, "output limit"):
+            explanation_payload("é" * (MAX_EXPLANATION_BYTES // 2))
