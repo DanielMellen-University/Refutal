@@ -58,3 +58,18 @@ class WitnessTests(unittest.TestCase):
         raw["trace"][-1]["property"] = "different"
         with self.assertRaises(InputError):
             cbmc(raw, raw["case"], raw["violation"])
+
+    def test_cbmc_uses_only_reported_portable_file_and_line(self):
+        from refutal.explain_witness import cbmc
+        from refutal.explanation import render
+
+        raw = witness("cbmc", step=1)
+        raw["trace"] = [
+            {"stepType": "assignment", "sourceLocation": {"file": "/private/name.c", "line": 2}},
+            {"stepType": "failure", "property": "queue.bound",
+             "sourceLocation": {"file": "fixture/queue.c", "line": 8}},
+        ]
+        self.assertEqual(render(cbmc(raw, raw["case"], raw["violation"])), (
+            "CBMC: queue-bound\n1. CBMC recorded an assignment at step 0.\n"
+            "2. The check queue.bound failed at recorded step 1. (queue.c:8)"
+        ))
