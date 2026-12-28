@@ -6,6 +6,7 @@ from .explanation import render
 from .explain_witness import cbmc, fuzz, kani, observed, tlc, witness_header
 from .jsonio import InputError
 
+MAX_EXPLANATION_BYTES = 256 * 1024
 _PROJECTORS = {"observed": observed, "cbmc": cbmc, "kani": kani, "fuzz": fuzz, "tlc": tlc}
 
 
@@ -19,3 +20,11 @@ def explain_result(raw: object, *, check: str | None = None) -> str:
     if not selected:
         raise InputError("no matching checks in saved results")
     return "\n\n".join(render(from_finding(row)) for row in selected)
+
+
+def explanation_payload(report: str) -> bytes:
+    """Return identical bounded UTF-8 bytes for stdout and the sibling file."""
+    payload = (report + "\n").encode("utf-8")
+    if len(payload) > MAX_EXPLANATION_BYTES:
+        raise InputError("explanation exceeds the 256 KiB output limit")
+    return payload
