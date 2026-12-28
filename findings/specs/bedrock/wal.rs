@@ -58,3 +58,18 @@ fn undo_does_not_erase_a_later_commit() {
     ];
     assert_eq!(recover_page(disk, &writes), committed);
 }
+
+#[cfg(kani)]
+#[kani::proof]
+fn undo_restores_multiple_writes_in_reverse() {
+    let disk: u8 = kani::any();
+    let before: u8 = kani::any();
+    let intermediate: u8 = kani::any();
+    let after: u8 = kani::any();
+    // Two page writes from one unfinished transaction, in log order.
+    let writes = [
+        Write { committed: false, before, after: intermediate },
+        Write { committed: false, before: intermediate, after },
+    ];
+    assert_eq!(recover_page(disk, &writes), before);
+}
