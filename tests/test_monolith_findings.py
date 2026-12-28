@@ -1,5 +1,6 @@
 """Portable RF-015 source, model and report checks."""
 
+from hashlib import sha256
 from itertools import product
 import json
 from pathlib import Path
@@ -237,3 +238,18 @@ class MonolithFindingsTests(unittest.TestCase):
         self.assertEqual(focus, {"focus-single-window", "focus-window-handoff"})
         self.assertEqual(document, {"document-text-budget"})
         self.assertEqual({r.tla.options.timeout for r in checks}, {30})
+
+    def test_recorded_preflight_matches_the_exact_reviewed_configuration(self):
+        evidence = json.loads((MODELS / "preflight.json").read_bytes())
+        self.assertEqual(evidence["config_sha256"], sha256(CONFIG.read_bytes()).hexdigest())
+        expected = {r.case.name for r in read_config(CONFIG)}
+        results = {r["check"]: r for r in evidence["results"]}
+        self.assertEqual(set(results), expected)
+        for result in results.values():
+            self.assertEqual(result["target"], "DanielMellen-University/MONOLITH")
+            self.assertEqual(result["outcome"], "skipped")
+            self.assertEqual(result["scope"], "not_run")
+            self.assertIsNone(result["counterexample"])
+            self.assertEqual(result["observed_steps"], 0)
+            self.assertIn("TLC unavailable", result["reason"])
+            self.assertNotIn("tlc", result["tool_versions"])

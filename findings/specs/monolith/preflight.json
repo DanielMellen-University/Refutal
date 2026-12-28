@@ -1,0 +1,45 @@
+{
+  "config_sha256": "8e16d45b570004830c6b3ce8fe3d05cf91ffc1e2e27e45da4be6599db3947881",
+  "results": [
+    {
+      "check": "focus-window-handoff",
+      "counterexample": null,
+      "observed_steps": 0,
+      "outcome": "skipped",
+      "reason": "TLC unavailable: install Java and explicitly configure REFUTAL_TLC_JAR and REFUTAL_TLC_JAR_SHA256",
+      "scope": "not_run",
+      "target": "DanielMellen-University/MONOLITH",
+      "tool_versions": {
+        "python": "3.12.16",
+        "refutal": "0.1.0"
+      }
+    },
+    {
+      "check": "focus-single-window",
+      "counterexample": null,
+      "observed_steps": 0,
+      "outcome": "skipped",
+      "reason": "TLC unavailable: install Java and explicitly configure REFUTAL_TLC_JAR and REFUTAL_TLC_JAR_SHA256",
+      "scope": "not_run",
+      "target": "DanielMellen-University/MONOLITH",
+      "tool_versions": {
+        "python": "3.12.16",
+        "refutal": "0.1.0"
+      }
+    },
+    {
+      "check": "document-text-budget",
+      "counterexample": null,
+      "observed_steps": 0,
+      "outcome": "skipped",
+      "reason": "TLC unavailable: install Java and explicitly configure REFUTAL_TLC_JAR and REFUTAL_TLC_JAR_SHA256",
+      "scope": "not_run",
+      "target": "DanielMellen-University/MONOLITH",
+      "tool_versions": {
+        "python": "3.12.16",
+        "refutal": "0.1.0"
+      }
+    }
+  ],
+  "version": 1
+}
