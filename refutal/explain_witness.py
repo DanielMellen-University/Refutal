@@ -149,4 +149,33 @@ def tlc(raw: dict, name: str, hit: dict) -> Explanation:
         else:
             sentence = f"TLC recorded {_quantity(len(changed), 'variable change')} at state {index}."
         steps.append(Step(sentence))
-    return Explanation(f"TLC: {label(name)}", (*steps, failed_step(hit)))
+    ending = _tlc_ending(raw, len(rows))
+    if ending is not None:
+        steps.append(ending)
+    if raw.get("classification") == "liveness" and hit["invariant"] == "temporal properties":
+        terminal = Step(f"TLC recorded a temporal-properties failure at step {hit['step']}.")
+    else:
+        terminal = failed_step(hit)
+    return Explanation(f"TLC: {label(name)}", (*steps, terminal))
+
+
+def _tlc_ending(raw: dict, size: int) -> Step | None:
+    classification = raw.get("classification")
+    if classification not in ("invariant", "property", "deadlock", "liveness"):
+        raise InputError("invalid TLC counterexample classification")
+    terminal = raw.get("terminal")
+    if classification != "liveness":
+        if terminal is not None:
+            raise InputError("only TLC liveness evidence can record a terminal loop")
+        return Step("TLC recorded a deadlock.") if classification == "deadlock" else None
+    if (
+        not isinstance(terminal, dict) or set(terminal) != {"kind", "index"}
+        or terminal["kind"] not in ("loop", "stutter")
+        or type(terminal["index"]) is not int or not 0 <= terminal["index"] < size
+        or (terminal["kind"] == "stutter" and terminal["index"] != size - 1)
+    ):
+        raise InputError("invalid TLC terminal state reference")
+    index = terminal["index"]
+    if terminal["kind"] == "loop":
+        return Step(f"TLC recorded a return to state {index}.")
+    return Step(f"TLC recorded state {index} repeating without change.")

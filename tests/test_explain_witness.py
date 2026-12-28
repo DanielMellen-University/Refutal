@@ -121,6 +121,7 @@ class WitnessTests(unittest.TestCase):
         from refutal.explanation import render
 
         raw = witness("tlc", step=2)
+        raw["classification"] = "invariant"
         raw["states"] = [
             {"index": 0, "changed": {"count": "0", "phase": "private"}},
             {"index": 1, "changed": {"count": "1"}},
@@ -135,3 +136,35 @@ class WitnessTests(unittest.TestCase):
         raw["states"][1]["index"] = 2
         with self.assertRaises(InputError):
             tlc(raw, raw["case"], raw["violation"])
+
+    def test_tlc_terminal_form_is_explicit_and_checked(self):
+        from refutal.explain_witness import tlc
+        from refutal.explanation import render
+
+        raw = witness("tlc", step=1)
+        raw.update(
+            states=[{"index": 0, "changed": {"phase": "start"}}, {"index": 1, "changed": {}}],
+            classification="liveness", terminal={"kind": "loop", "index": 0},
+        )
+        self.assertIn("TLC recorded a return to state 0.", render(tlc(raw, raw["case"], raw["violation"])))
+        raw["terminal"] = {"kind": "stutter", "index": 1}
+        self.assertIn("state 1 repeating without change.", render(tlc(raw, raw["case"], raw["violation"])))
+        raw["terminal"]["index"] = 0
+        with self.assertRaises(InputError):
+            tlc(raw, raw["case"], raw["violation"])
+
+    def test_tlc_temporal_property_sentinel_is_a_known_category_only_for_liveness(self):
+        from refutal.explain_witness import tlc
+        from refutal.explanation import render
+
+        raw = witness("tlc")
+        raw["violation"]["invariant"] = "temporal properties"
+        raw["states"] = [{"index": 0, "changed": {"count": "0"}}]
+        raw.update(classification="liveness", terminal={"kind": "stutter", "index": 0})
+        self.assertIn("TLC recorded a temporal-properties failure at step 0.",
+                      render(tlc(raw, raw["case"], raw["violation"])))
+        raw["violation"]["invariant"] = "arbitrary text"
+        self.assertNotIn("arbitrary text", render(tlc(raw, raw["case"], raw["violation"])))
+        raw["violation"]["invariant"] = "temporal properties"
+        raw.update(classification="property", terminal=None)
+        self.assertNotIn("temporal-properties failure", render(tlc(raw, raw["case"], raw["violation"])))
