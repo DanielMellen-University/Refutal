@@ -1,0 +1,28 @@
+"""Validate the Bedrock findings inputs without a target clone or proof tool."""
+
+import json
+from pathlib import Path
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+FINDINGS = ROOT / "findings"
+SPEC = FINDINGS / "specs" / "bedrock"
+PIN = "68ad13f013b13287445feeca0f646e5458863cee"
+
+
+class BedrockInputsTests(unittest.TestCase):
+    def test_source_provenance_is_pinned(self):
+        target = json.loads((SPEC / "target.json").read_text(encoding="utf-8"))
+        self.assertEqual(target["repo"], "DanielMellen-University/Bedrock")
+        self.assertEqual(target["commit"], PIN)
+        self.assertEqual(target["tree"], "c443714ac293b25b43779ed950c41d8b62489116")
+        self.assertEqual(
+            set(target["sources"]),
+            {
+                "README.md", "docs/CONCURRENCY.md", "docs/STORAGE.md", "src/mvcc.rs",
+                "src/recovery.rs", "src/wal.rs", "tests/mvcc.rs", "tests/recovery.rs",
+            },
+        )
+        for source, blob in target["sources"].items():
+            with self.subTest(source=source):
+                self.assertRegex(blob, r"^[0-9a-f]{40}$")
