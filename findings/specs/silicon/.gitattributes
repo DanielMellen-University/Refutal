@@ -1,0 +1,2 @@
+# Refutal checks the complete Rust model byte digest on every platform.
+*.rs text eol=lf
