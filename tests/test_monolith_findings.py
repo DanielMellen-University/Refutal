@@ -40,4 +40,10 @@ class MonolithFindingsTests(unittest.TestCase):
         record = next(r for r in read_config(CONFIG) if r.case.name == "focus-window-handoff")
         source = read_tlc_source(MODELS, record.tla)
         self.assertIn(b"FocusIsTop", source.config)
-        self.assertIn(b"IF focus = w THEN Top(stack') ELSE focus", source.spec)
+        self.assertIn(b"TopVisible(survivors, minimized')", source.spec)
+
+    def test_focus_model_skips_hidden_survivors(self):
+        record = next(r for r in read_config(CONFIG) if r.case.name == "focus-window-handoff")
+        source = read_tlc_source(MODELS, record.tla)
+        self.assertIn(b"Minimize(w)", source.spec)
+        self.assertIn(b"Promote(survivors, minimized')", source.spec)

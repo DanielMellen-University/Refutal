@@ -12,6 +12,6 @@ adapter = "tla"
 [checks.tla]
 spec = "MonolithFocus.tla"
 config = "Focus.cfg"
-spec_sha256 = "5fd2aeb2f4abd635caa8478d015fc5af2280c33cd2594d40ce8b8c54be5abf98"
+spec_sha256 = "1e5de78b9e66dbce7c04c868a781cd4bb9cfc242fe1dc60b2187c57137939b6d"
 config_sha256 = "0e86223355f49a494b2079ad4336764030bde0f3bf9fb3a2874b689532b51fd1"
 timeout = 30
