@@ -90,7 +90,7 @@ class MonolithFindingsTests(unittest.TestCase):
         self.assertRegex(pin["tree"], r"^[0-9a-f]{40}$")
         self.assertIn(pin["commit"], REPORT.read_text(encoding="utf-8"))
         self.assertIn(pin["tree"], REPORT.read_text(encoding="utf-8"))
-        self.assertEqual(len(pin["files"]), 4)
+        self.assertEqual(len(pin["files"]), 6)
         for path, record in pin["files"].items():
             self.assertTrue(path.startswith("src/"))
             self.assertRegex(record["blob"], r"^[0-9a-f]{40}$")
@@ -153,3 +153,11 @@ class MonolithFindingsTests(unittest.TestCase):
         states, edges = reachable_focus(3)
         self.assertGreater(states, 50)
         self.assertGreater(edges, 350)
+
+    def test_focus_model_has_pinned_one_and_three_slot_profiles(self):
+        checks = {entry.case.name: entry for entry in read_config(CONFIG)}
+        for name, slots in (("focus-single-window", 1), ("focus-window-handoff", 3)):
+            record = checks[name]
+            source = read_tlc_source(MODELS, record.tla)
+            check_standalone(record.tla, source)
+            self.assertIn(f"Slots = {slots}".encode(), source.config)

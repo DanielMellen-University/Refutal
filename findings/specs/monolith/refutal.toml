@@ -15,3 +15,15 @@ config = "Focus.cfg"
 spec_sha256 = "ea5c7910e2969b8b78b08fb6f16ce8e697c1d3a307a4bac9b0e10adfc8ec080a"
 config_sha256 = "bcb522b9997ca3dfc9f43b88131fa15acd47168a4004427b6fd052b7268d716d"
 timeout = 30
+
+[[checks]]
+name = "focus-single-window"
+target = "monolith"
+adapter = "tla"
+
+[checks.tla]
+spec = "MonolithFocus.tla"
+config = "FocusOne.cfg"
+spec_sha256 = "ea5c7910e2969b8b78b08fb6f16ce8e697c1d3a307a4bac9b0e10adfc8ec080a"
+config_sha256 = "da49789c91aa35f1dcd0fa1b3263ecf24bf8325836498285ee515327f555bd5a"
+timeout = 30
