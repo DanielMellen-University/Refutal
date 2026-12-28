@@ -73,3 +73,19 @@ class WitnessTests(unittest.TestCase):
             "CBMC: queue-bound\n1. CBMC recorded an assignment at step 0. The assigned value is omitted.\n"
             "2. The check queue.bound failed at recorded step 1. (queue.c:8)"
         ))
+
+    def test_kani_known_failure_location_without_claiming_a_trace(self):
+        from refutal.explain_witness import kani
+        from refutal.explanation import render
+
+        raw = witness("kani")
+        raw["model"] = {"source": "fixture/queue.rs"}
+        raw["failure"] = {"identifier": "queue.bound", "line": 11, "trace_available": False}
+        result = render(kani(raw, raw["case"], raw["violation"]))
+        self.assertEqual(result, (
+            "Kani: queue-bound\n1. The witness contains no recorded trace.\n"
+            "2. The check queue.bound failed at recorded step 0. (queue.rs:11)"
+        ))
+        raw["failure"]["identifier"] = "other"
+        with self.assertRaises(InputError):
+            kani(raw, raw["case"], raw["violation"])
