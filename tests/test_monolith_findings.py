@@ -1,5 +1,6 @@
 """Portable RF-015 source, model and report checks."""
 
+from itertools import product
 import json
 from pathlib import Path
 import unittest
@@ -80,6 +81,42 @@ def reachable_focus(slots):
                     seen.add(after)
                     queued.append(after)
     return len(seen), edges
+
+BYTE_LIMIT = 16777216
+LINE_LIMIT = 65536
+
+
+def boundaries(limit):
+    return (0, 1, limit - 1, limit, limit + 1)
+
+
+def document_fixture_results():
+    """Compare a remainder-based mirror with plain unbounded arithmetic."""
+    byte_points, line_points = boundaries(BYTE_LIMIT), boundaries(LINE_LIMIT)
+    cases = 0
+    for current, incoming in product(byte_points, repeat=2):
+        fits = current <= BYTE_LIMIT and incoming <= BYTE_LIMIT - current
+        assert fits == (current + incoming <= BYTE_LIMIT)
+        cases += 1
+    for separators in line_points:
+        assert (separators < LINE_LIMIT) == (separators + 1 <= LINE_LIMIT)
+        cases += 1
+    for lines, a, b in product(line_points, byte_points, byte_points):
+        sep = max(0, lines - 1)
+        fits = (lines <= LINE_LIMIT and sep <= BYTE_LIMIT
+                and a <= BYTE_LIMIT - sep and b <= BYTE_LIMIT - sep - a)
+        assert fits == (lines <= LINE_LIMIT and sep + a + b <= BYTE_LIMIT)
+        cases += 1
+    for points, cap, as_lines in ((byte_points, BYTE_LIMIT, False),
+                                  (line_points, LINE_LIMIT, True)):
+        for current, removed, inserted in product(points, repeat=3):
+            current = max(1, current) if as_lines else current
+            removable = current - int(as_lines)
+            retained = current - removed
+            fits = removed <= removable and retained <= cap and inserted <= cap - retained
+            assert fits == (removed <= removable and retained + inserted <= cap)
+            cases += 1
+    return cases
 
 
 class MonolithFindingsTests(unittest.TestCase):
@@ -188,3 +225,6 @@ class MonolithFindingsTests(unittest.TestCase):
         self.assertIn(b"ByteLimit - retained", source.spec)
         self.assertIn(b"LineLimit - retained", source.spec)
         self.assertIn(b"EffectiveLines", source.spec)
+
+    def test_document_guard_arithmetic_matches_unbounded_reference(self):
+        self.assertEqual(document_fixture_results(), 405)
