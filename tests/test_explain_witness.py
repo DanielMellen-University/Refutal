@@ -89,3 +89,15 @@ class WitnessTests(unittest.TestCase):
         raw["failure"]["identifier"] = "other"
         with self.assertRaises(InputError):
             kani(raw, raw["case"], raw["violation"])
+
+    def test_kani_concrete_input_groups_are_counted_not_rendered(self):
+        from refutal.explain_witness import kani
+        from refutal.explanation import render
+
+        raw = witness("kani")
+        raw.update(model={}, failure={"identifier": "queue.bound", "trace_available": True}, bytes=[[111, 222]])
+        self.assertEqual(render(kani(raw, raw["case"], raw["violation"])), (
+            "Kani: queue-bound\n1. The witness reports trace availability but contains no ordered state changes.\n"
+            "2. The witness contains 1 input group; contents are omitted.\n"
+            "3. The check queue.bound failed at recorded step 0."
+        ))

@@ -111,4 +111,11 @@ def kani(raw: dict, name: str, hit: dict) -> Explanation:
         if failure["trace_available"] else
         "The witness contains no recorded trace."
     )
-    return Explanation(f"Kani: {label(name)}", (Step(trace), failed_step(hit, where)))
+    steps = [Step(trace)]
+    groups = raw.get("bytes")
+    if groups is not None:
+        if not failure["trace_available"] or not isinstance(groups, list) or len(groups) > MAX_EVENTS:
+            raise InputError("Kani concrete input metadata does not agree with the saved trace")
+        steps.append(Step(f"The witness contains {_quantity(len(groups), 'input group')}; contents are omitted."))
+    steps.append(failed_step(hit, where))
+    return Explanation(f"Kani: {label(name)}", tuple(steps))
