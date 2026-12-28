@@ -34,3 +34,16 @@ class ExplainFileTests(unittest.TestCase):
             with open_evidence(link) as evidence:
                 with self.assertRaisesRegex(InputError, "not a link"):
                     evidence.read()
+
+    def test_save_stays_next_to_input_and_never_overwrites(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp).resolve() / "result.json"
+            path.write_bytes(b"{}")
+            sibling = path.with_name("result.json.explanation.txt")
+            with open_evidence(path) as evidence:
+                evidence.save(b"safe\n")
+                self.assertEqual(sibling.read_bytes(), b"safe\n")
+                with self.assertRaisesRegex(InputError, "already exists"):
+                    evidence.save(b"replacement")
+            self.assertEqual(path.read_bytes(), b"{}")
+            self.assertEqual(sibling.read_bytes(), b"safe\n")
