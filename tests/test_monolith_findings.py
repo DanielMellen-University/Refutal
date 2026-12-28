@@ -175,3 +175,9 @@ class MonolithFindingsTests(unittest.TestCase):
         source = read_tlc_source(MODELS, record.tla)
         self.assertIn(b"p.n[1] < LineLimit", source.spec)
         self.assertIn(b"p.n[1] + 1 <= LineLimit", source.spec)
+
+    def test_document_save_model_includes_serialized_newline_bytes(self):
+        record = next(r for r in read_config(CONFIG) if r.case.name == "document-text-budget")
+        source = read_tlc_source(MODELS, record.tla)
+        self.assertIn(b"Separators(lines)", source.spec)
+        self.assertIn(b"ByteLimit - sep - a", source.spec)

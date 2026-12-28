@@ -14,18 +14,33 @@ ChunkProbes ==
     {Probe("chunk", <<prior, incoming>>) :
         prior \in ByteCounts, incoming \in ByteCounts}
 OpenLineProbes == {Probe("open-lines", <<separators>>) : separators \in LineCounts}
-Probes == ChunkProbes \cup OpenLineProbes
+SaveProbes ==
+    {Probe("save", <<lines, a, b>>) :
+        lines \in LineCounts, a \in ByteCounts, b \in ByteCounts}
+Probes == ChunkProbes \cup OpenLineProbes \cup SaveProbes
 
 ChunkOK(prior, incoming) ==
     prior <= ByteLimit /\ incoming <= ByteLimit - prior
 
+Separators(lines) == IF lines = 0 THEN 0 ELSE lines - 1
+
+SaveOK(lines, a, b) ==
+    LET sep == Separators(lines)
+    IN /\ lines <= LineLimit
+       /\ sep <= ByteLimit
+       /\ a <= ByteLimit - sep
+       /\ b <= ByteLimit - sep - a
+
 Guard(p) ==
     CASE p.kind = "chunk" -> ChunkOK(p.n[1], p.n[2])
       [] p.kind = "open-lines" -> p.n[1] < LineLimit
+      [] p.kind = "save" -> SaveOK(p.n[1], p.n[2], p.n[3])
 
 Expected(p) ==
     CASE p.kind = "chunk" -> p.n[1] + p.n[2] <= ByteLimit
       [] p.kind = "open-lines" -> p.n[1] + 1 <= LineLimit
+      [] p.kind = "save" -> /\ p.n[1] <= LineLimit
+                            /\ Separators(p.n[1]) + p.n[2] + p.n[3] <= ByteLimit
 
 Init == \E selected \in Probes:
     /\ probe = selected
