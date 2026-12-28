@@ -35,3 +35,9 @@ class MonolithFindingsTests(unittest.TestCase):
         source = read_tlc_source(MODELS, record.tla)
         check_standalone(record.tla, source)
         self.assertIn(b"FocusIsLive", source.config)
+
+    def test_focus_config_checks_visible_stack_successor(self):
+        record = next(r for r in read_config(CONFIG) if r.case.name == "focus-window-handoff")
+        source = read_tlc_source(MODELS, record.tla)
+        self.assertIn(b"FocusIsTop", source.config)
+        self.assertIn(b"IF focus = w THEN Top(stack') ELSE focus", source.spec)

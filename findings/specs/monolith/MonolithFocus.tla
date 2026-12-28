@@ -19,7 +19,14 @@ Raise(w) ==
     /\ stack' = Append(Remove(stack, w), w)
     /\ focus' = w
 
-Next == \E w \in Windows: Raise(w)
+Top(s) == IF Len(s) = 0 THEN NoFocus ELSE s[Len(s)]
+
+Close(w) ==
+    /\ w \in Present(stack)
+    /\ stack' = Remove(stack, w)
+    /\ focus' = IF focus = w THEN Top(stack') ELSE focus
+
+Next == \E w \in Windows: Raise(w) \/ Close(w)
 
 Spec == Init /\ [][Next]_vars
 
@@ -27,4 +34,5 @@ TypeOK == /\ stack \in Seq(Windows)
           /\ focus \in Windows \cup {NoFocus}
 
 FocusIsLive == focus = NoFocus \/ focus \in Present(stack)
+FocusIsTop == focus = Top(stack)
 ====
