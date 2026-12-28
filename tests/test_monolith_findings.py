@@ -104,3 +104,12 @@ class MonolithFindingsTests(unittest.TestCase):
         state = ((1, 2), frozenset({1}), 2)
         self.assertEqual(transition(state, "close", 2), ((1,), frozenset({1}), 0))
         self.assertEqual(transition(EMPTY, "raise", 2), None)
+
+    def test_focus_fixtures_minimize_restore_and_duplicate_create(self):
+        state = ((1, 2), frozenset(), 2)
+        state = transition(state, "minimize", 2)
+        self.assertEqual(state, ((2, 1), frozenset({2}), 1))
+        self.assertIsNone(transition(state, "create", 2))
+        self.assertIsNone(transition(state, "minimize", 2))
+        self.assertEqual(transition(state, "raise", 2), ((1, 2), frozenset(), 2))
+        self.assertEqual(transition(state, "minimize", 1), ((2, 1), frozenset({1, 2}), 0))
