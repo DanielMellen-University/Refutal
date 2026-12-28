@@ -42,6 +42,7 @@ class BedrockInputsTests(unittest.TestCase):
         self.assertIn("undo_restores_multiple_writes_in_reverse", discover_harnesses(source))
         self.assertIn("repeat_recovery_keeps_the_committed_page", discover_harnesses(source))
         self.assertIn("a_commit_on_another_page_does_not_suppress_undo", discover_harnesses(source))
+        self.assertIn("newest_committed_image_wins_redo", discover_harnesses(source))
 
     def test_mvcc_source_uses_discoverable_top_level_proofs(self):
         source = (SPEC / "mvcc.rs").read_text(encoding="utf-8")

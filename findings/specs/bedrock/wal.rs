@@ -109,3 +109,17 @@ fn a_commit_on_another_page_does_not_suppress_undo() {
     assert_eq!(recover_page(first_dirty, 0, &writes), first_before);
     assert_eq!(recover_page(other_before, 1, &writes), other_committed);
 }
+
+#[cfg(kani)]
+#[kani::proof]
+fn newest_committed_image_wins_redo() {
+    let before: u8 = kani::any();
+    let first: u8 = kani::any();
+    let second: u8 = kani::any();
+    let disk: u8 = kani::any();
+    let writes = [
+        Write { page: 0, committed: true, before, after: first },
+        Write { page: 0, committed: true, before: first, after: second },
+    ];
+    assert_eq!(recover_page(disk, 0, &writes), second);
+}
