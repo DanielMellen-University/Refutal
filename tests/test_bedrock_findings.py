@@ -1,8 +1,12 @@
 """Validate the Bedrock findings inputs without a target clone or proof tool."""
 
+from contextlib import redirect_stdout
+from io import StringIO
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import patch
+from refutal.cli import main
 from refutal.config import read_config
 from refutal.kani_discovery import discover_harnesses
 from refutal.kani_source import read_kani_source
@@ -62,3 +66,14 @@ class BedrockInputsTests(unittest.TestCase):
         self.assertEqual(mvcc.kani.options, wal.kani.options)
         self.assertNotEqual(mvcc.kani.sha256, wal.kani.sha256)
         self.assertEqual(read_kani_source(config, mvcc.kani).encode(), (SPEC / "mvcc.rs").read_bytes())
+
+    def test_cli_lists_only_the_two_reviewed_kani_checks(self):
+        out = StringIO()
+        with redirect_stdout(out):
+            self.assertEqual(main(["list", "--config", str(SPEC / "refutal.toml"), "--json"]), 0)
+        payload = json.loads(out.getvalue())
+        self.assertEqual(payload["version"], 1)
+        self.assertEqual(
+            [(row["check"], row["adapter"]) for row in payload["checks"]],
+            [("bedrock-wal", "kani"), ("bedrock-mvcc", "kani")],
+        )
