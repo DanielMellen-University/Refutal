@@ -115,3 +115,23 @@ class WitnessTests(unittest.TestCase):
             "2. It does not record the intervening state changes or establish the cause.\n"
             "3. The check crash failed at recorded step 0."
         ))
+
+    def test_tlc_reports_state_delta_counts_in_order(self):
+        from refutal.explain_witness import tlc
+        from refutal.explanation import render
+
+        raw = witness("tlc", step=2)
+        raw["states"] = [
+            {"index": 0, "changed": {"count": "0", "phase": "private"}},
+            {"index": 1, "changed": {"count": "1"}},
+            {"index": 2, "changed": {}},
+        ]
+        self.assertEqual(render(tlc(raw, raw["case"], raw["violation"])), (
+            "TLC: queue-bound\n1. TLC recorded the initial state with 2 variables.\n"
+            "2. TLC recorded 1 variable change at state 1.\n"
+            "3. TLC recorded 0 variable changes at state 2.\n"
+            "4. The check queue.bound failed at recorded step 2."
+        ))
+        raw["states"][1]["index"] = 2
+        with self.assertRaises(InputError):
+            tlc(raw, raw["case"], raw["violation"])

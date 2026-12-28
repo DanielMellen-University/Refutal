@@ -129,3 +129,24 @@ def fuzz(raw: dict, name: str, hit: dict) -> Explanation:
         Step("It does not record the intervening state changes or establish the cause."),
         failed_step(hit),
     ))
+
+
+def tlc(raw: dict, name: str, hit: dict) -> Explanation:
+    rows = event_rows(raw.get("states"))
+    if hit["step"] != len(rows) - 1:
+        raise InputError("TLC failure does not identify the last recorded state")
+    steps = []
+    for index, row in enumerate(rows):
+        changed = row.get("changed")
+        if (
+            type(row.get("index")) is not int or row["index"] != index
+            or not isinstance(changed, dict) or len(changed) > MAX_EVENTS
+            or (index == 0 and not changed)
+        ):
+            raise InputError("TLC state delta is malformed or out of order")
+        if index == 0:
+            sentence = f"TLC recorded the initial state with {_quantity(len(changed), 'variable')}."
+        else:
+            sentence = f"TLC recorded {_quantity(len(changed), 'variable change')} at state {index}."
+        steps.append(Step(sentence))
+    return Explanation(f"TLC: {label(name)}", (*steps, failed_step(hit)))
