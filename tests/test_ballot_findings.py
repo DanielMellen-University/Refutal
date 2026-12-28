@@ -18,3 +18,20 @@ class BallotFindingsTests(unittest.TestCase):
         text = REPORT.read_text(encoding="utf-8")
         self.assertIn("Native verdict: not run.", text)
         self.assertIn("No property is reported as", text)
+
+
+class BallotModelTests(unittest.TestCase):
+    def test_adapter_accepts_the_pinned_standalone_inputs(self):
+        from refutal.config import read_config
+        from refutal.tlc_lex import check_standalone
+        from refutal.tlc_source import read_tlc_source
+
+        config = ROOT / "findings" / "specs" / "ballot" / "refutal.toml"
+        checks = read_config(config)
+        self.assertIn("ballot-three", [check.case.name for check in checks])
+        for check in checks:
+            with self.subTest(check=check.case.name):
+                self.assertEqual(check.target, "DanielMellen-University/Ballot")
+                self.assertIsNotNone(check.tla)
+                source = read_tlc_source(config.parent, check.tla)
+                check_standalone(check.tla, source)

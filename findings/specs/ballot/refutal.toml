@@ -1,0 +1,17 @@
+version = 1
+
+[[targets]]
+name = "ballot"
+repo = "DanielMellen-University/Ballot"
+
+[[checks]]
+name = "ballot-three"
+target = "ballot"
+adapter = "tla"
+
+[checks.tla]
+spec = "BallotElection.tla"
+config = "Three.cfg"
+spec_sha256 = "4689d29e9ce1137aec9ad67e5fbbdcacebbae53a52cb75fd03b1730e4df3b8b7"
+config_sha256 = "c45eda165257501ccb54c4a446bb6912e0ad8fbaa3c1515eeb51023b257dd357"
+timeout = 60
