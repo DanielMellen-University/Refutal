@@ -73,3 +73,21 @@ fn undo_restores_multiple_writes_in_reverse() {
     ];
     assert_eq!(recover_page(disk, &writes), before);
 }
+
+#[cfg(kani)]
+#[kani::proof]
+fn repeat_recovery_keeps_the_committed_page() {
+    let disk: u8 = kani::any();
+    let starting: u8 = kani::any();
+    let committed: u8 = kani::any();
+    let later_pending: u8 = kani::any();
+    let writes = [
+        Write { committed: true, before: starting, after: committed },
+        Write { committed: false, before: committed, after: later_pending },
+    ];
+    let recovered = recover_page(disk, &writes);
+    assert_eq!(recovered, committed);
+    // Closing an in-flight transaction as aborted does not change its
+    // non-committed classification or add a page write.
+    assert_eq!(recover_page(recovered, &writes), recovered);
+}
