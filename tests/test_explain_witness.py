@@ -39,3 +39,22 @@ class WitnessTests(unittest.TestCase):
         ))
         with self.assertRaises(InputError):
             observed(raw, raw["case"], {**raw["violation"], "step": 0})
+
+    def test_cbmc_describes_order_and_rejects_disagreement(self):
+        from refutal.explain_witness import cbmc
+        from refutal.explanation import render
+
+        raw = witness("cbmc", step=2)
+        raw["trace"] = [
+            {"stepType": "input", "values": ["not for display"]},
+            {"stepType": "assignment", "value": "not for display"},
+            {"stepType": "failure", "property": "queue.bound"},
+        ]
+        self.assertEqual(render(cbmc(raw, raw["case"], raw["violation"])), (
+            "CBMC: queue-bound\n1. CBMC recorded an input at step 0.\n"
+            "2. CBMC recorded an assignment at step 1.\n"
+            "3. The check queue.bound failed at recorded step 2."
+        ))
+        raw["trace"][-1]["property"] = "different"
+        with self.assertRaises(InputError):
+            cbmc(raw, raw["case"], raw["violation"])
