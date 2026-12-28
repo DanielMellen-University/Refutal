@@ -47,3 +47,9 @@ class MonolithFindingsTests(unittest.TestCase):
         source = read_tlc_source(MODELS, record.tla)
         self.assertIn(b"Minimize(w)", source.spec)
         self.assertIn(b"Promote(survivors, minimized')", source.spec)
+
+    def test_focus_profiles_separate_creation_and_live_raise(self):
+        record = next(r for r in read_config(CONFIG) if r.case.name == "focus-window-handoff")
+        source = read_tlc_source(MODELS, record.tla)
+        self.assertIn(b"Create(w)", source.spec)
+        self.assertIn(b"UniqueWindowIds", source.config)

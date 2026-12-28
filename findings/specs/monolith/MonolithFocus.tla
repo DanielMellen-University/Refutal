@@ -1,5 +1,5 @@
 ---- MODULE MonolithFocus ----
-EXTENDS Naturals, Sequences
+EXTENDS Naturals, Sequences, FiniteSets
 
 CONSTANTS Slots, NoFocus
 VARIABLES stack, minimized, focus
@@ -20,8 +20,14 @@ Init == /\ stack = <<>>
         /\ minimized = {}
         /\ focus = NoFocus
 
+Create(w) ==
+    /\ w \in Windows \ Present(stack)
+    /\ stack' = Append(stack, w)
+    /\ UNCHANGED minimized
+    /\ focus' = w
+
 Raise(w) ==
-    /\ w \in Windows
+    /\ w \in Present(stack)
     /\ stack' = Append(Remove(stack, w), w)
     /\ minimized' = minimized \ {w}
     /\ focus' = w
@@ -45,7 +51,7 @@ Minimize(w) ==
        ELSE /\ focus' = focus
             /\ stack' = stack
 
-Next == \E w \in Windows: Raise(w) \/ Close(w) \/ Minimize(w)
+Next == \E w \in Windows: Create(w) \/ Raise(w) \/ Close(w) \/ Minimize(w)
 
 Spec == Init /\ [][Next]_vars
 
@@ -55,4 +61,5 @@ TypeOK == /\ stack \in Seq(Windows)
 
 FocusIsLive == focus = NoFocus \/ focus \in Present(stack) \ minimized
 FocusIsTop == focus = TopVisible(stack, minimized)
+UniqueWindowIds == Cardinality(Present(stack)) = Len(stack)
 ====
