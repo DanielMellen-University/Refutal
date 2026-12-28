@@ -23,6 +23,19 @@ static bool save_fits(size_t lines, size_t first, size_t second) {
     return second <= BYTE_LIMIT - used;
 }
 
+static bool edit_fits(size_t bytes, size_t lines,
+                      size_t removed_bytes, size_t removed_breaks,
+                      size_t inserted_bytes, size_t inserted_breaks) {
+    if (removed_bytes > bytes) return false;
+    if (lines == 0) lines = 1;
+    if (removed_breaks > lines - 1) return false;
+    size_t kept_lines = lines - removed_breaks;
+    if (kept_lines > LINE_LIMIT || inserted_breaks > LINE_LIMIT - kept_lines)
+        return false;
+    size_t kept_bytes = bytes - removed_bytes;
+    return kept_bytes <= BYTE_LIMIT && inserted_bytes <= BYTE_LIMIT - kept_bytes;
+}
+
 int main(void) {
     assert(chunk_fits(0, 0));
     assert(chunk_fits(BYTE_LIMIT - 1, 1));
@@ -39,5 +52,16 @@ int main(void) {
     assert(save_fits(LINE_LIMIT, 0, 0));
     assert(!save_fits(LINE_LIMIT + 1, 0, 0));
     assert(!save_fits(1, SIZE_MAX, 0));
+
+    assert(edit_fits(BYTE_LIMIT, LINE_LIMIT, 1, 1, 1, 1));
+    assert(!edit_fits(BYTE_LIMIT, LINE_LIMIT, 1, 1, 2, 1));
+    assert(!edit_fits(BYTE_LIMIT, LINE_LIMIT, 1, 1, 1, 2));
+    assert(edit_fits(0, 0, 0, 0, 1, 0));
+    assert(!edit_fits(0, 0, 1, 0, 0, 0));
+    assert(!edit_fits(0, 1, 0, 1, 0, 0));
+    assert(!edit_fits(0, 1, 0, 0, SIZE_MAX, 0));
+    assert(!edit_fits(0, 1, 0, 0, 0, SIZE_MAX));
+    assert(!edit_fits(SIZE_MAX, 1, 0, 0, 0, 0));
+    assert(!edit_fits(0, SIZE_MAX, 0, 0, 0, 0));
     return 0;
 }
