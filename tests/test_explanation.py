@@ -26,3 +26,18 @@ class ExplanationTests(unittest.TestCase):
             with self.subTest(unsafe=unsafe):
                 self.assertIsNone(location(unsafe, 14))
         self.assertIsNone(location("queue.c", True))
+
+    def test_saved_report_distinguishes_missing_trace_from_failed_check(self):
+        from refutal.evidence import Finding
+        from refutal.explain_findings import from_finding
+        from refutal.runner import Violation
+
+        finding = Finding(
+            "queue", "private/demo", "counterexample", 0.0, {}, "bounded_cbmc", 3,
+            Violation(2, "queue.bound", "private details"), "literal reason",
+        )
+        self.assertEqual(render(from_finding(finding)), (
+            "CBMC: queue\n"
+            "1. The saved result records 3 observed steps, not their inputs or state changes.\n"
+            "2. The check queue.bound failed at recorded step 2."
+        ))
