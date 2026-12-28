@@ -2,6 +2,7 @@
 
 from typing import Any
 
+from .explanation import Explanation, Step, label
 from .jsonio import InputError
 
 MAX_EVENTS = 256
@@ -33,3 +34,16 @@ def event_rows(raw: object) -> list[dict]:
     if any(not isinstance(row, dict) for row in raw):
         raise InputError("recorded events must be objects")
     return raw
+
+
+def failed_step(hit: dict[str, Any]) -> Step:
+    return Step(f"The check {label(hit['invariant'])} failed at recorded step {hit['step']}.")
+
+
+def observed(raw: dict, name: str, hit: dict) -> Explanation:
+    rows = event_rows(raw.get("states"))
+    if hit["step"] != len(rows) - 1:
+        raise InputError("recorded failure is not the final observed state")
+    steps = [Step(f"The trace recorded state {index} with {len(row)} fields.")
+             for index, row in enumerate(rows)]
+    return Explanation(f"Observed trace: {label(name)}", (*steps, failed_step(hit)))
