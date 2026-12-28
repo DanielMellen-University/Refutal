@@ -77,3 +77,15 @@ class BedrockInputsTests(unittest.TestCase):
             [(row["check"], row["adapter"]) for row in payload["checks"]],
             [("bedrock-wal", "kani"), ("bedrock-mvcc", "kani")],
         )
+
+    def test_cli_never_runs_native_proofs_without_explicit_opt_in(self):
+        args = ["run", "--config", str(SPEC / "refutal.toml"), "--strict", "--json"]
+        out = StringIO()
+        with patch("refutal.kani_run.invoke_kani") as invoke, redirect_stdout(out):
+            self.assertEqual(main(args), 0)
+            invoke.assert_not_called()
+        results = json.loads(out.getvalue())["results"]
+        self.assertEqual(len(results), 2)
+        for row in results:
+            self.assertEqual((row["scope"], row["outcome"]), ("not_run", "skipped"))
+            self.assertIn("--allow-kani", row["reason"])
