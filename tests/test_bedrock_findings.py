@@ -127,3 +127,14 @@ class BedrockInputsTests(unittest.TestCase):
             self.assertIn(f"/Bedrock/blob/{PIN}/{path}", report)
         self.assertIn("No SQL crash-safety claim is made.", report)
         self.assertEqual(report.count("**Not run:**"), 2)
+
+    def test_reproduction_lists_fixed_checked_entrypoints(self):
+        report = (FINDINGS / "bedrock.md").read_text(encoding="utf-8")
+        evidence = json.loads((SPEC / "run-evidence.json").read_text(encoding="utf-8"))
+        self.assertIn("--approve-sha256 " + evidence["native_check"]["source"]["sha256"], report)
+        self.assertIn("--allow-kani --strict --json", report)
+        self.assertNotIn("--allow-fuzz", report)
+        for recipe in ("build", "run"):
+            command, = evidence["native_plan"][recipe]
+            self.assertEqual(command[0], "cargo")
+            self.assertEqual(command[-2:], ["--locked", "--offline"])
