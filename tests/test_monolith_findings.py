@@ -96,3 +96,11 @@ class MonolithFindingsTests(unittest.TestCase):
         state = transition(state, "minimize", 2)
         state = transition(state, "create", 3)
         self.assertEqual(transition(state, "close", 3), ((2, 1), frozenset({2}), 1))
+
+    def test_focus_fixtures_close_preserves_active_and_clears_last_visible(self):
+        state = ((1, 2, 3), frozenset({1}), 3)
+        self.assertEqual(transition(state, "close", 2), ((1, 3), frozenset({1}), 3))
+        self.assertEqual(transition(state, "close", 3), ((1, 2), frozenset({1}), 2))
+        state = ((1, 2), frozenset({1}), 2)
+        self.assertEqual(transition(state, "close", 2), ((1,), frozenset({1}), 0))
+        self.assertEqual(transition(EMPTY, "raise", 2), None)
