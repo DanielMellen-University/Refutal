@@ -120,3 +120,10 @@ class BedrockInputsTests(unittest.TestCase):
         self.assertEqual(native["outcome"], "skipped")
         self.assertEqual((native["stages"], native["artifacts"]), ([], []))
         self.assertEqual(native["source"], evidence["native_plan"]["source"])
+
+    def test_findings_cite_the_pinned_sources_and_exclude_sql_crash_safety(self):
+        report = (FINDINGS / "bedrock.md").read_text(encoding="utf-8")
+        for path in ("src/recovery.rs", "src/wal.rs", "src/mvcc.rs", "README.md"):
+            self.assertIn(f"/Bedrock/blob/{PIN}/{path}", report)
+        self.assertIn("No SQL crash-safety claim is made.", report)
+        self.assertEqual(report.count("**Not run:**"), 2)
