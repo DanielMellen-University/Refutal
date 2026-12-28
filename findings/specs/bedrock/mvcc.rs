@@ -20,3 +20,15 @@ fn older_snapshot_selects_first_newer_version() {
     assert_eq!(read_page(&versions, 1, None, disk), intermediate);
     assert_eq!(read_page(&versions, 2, None, disk), disk);
 }
+
+#[cfg(kani)]
+#[kani::proof]
+fn pending_image_hides_an_uncommitted_overwrite() {
+    let first: u8 = kani::any();
+    let latest_commit: u8 = kani::any();
+    let uncommitted_disk: u8 = kani::any();
+    let versions = [(1, first)];
+    assert_eq!(read_page(&versions, 0, Some(latest_commit), uncommitted_disk), first);
+    assert_eq!(read_page(&versions, 1, Some(latest_commit), uncommitted_disk), latest_commit);
+    assert_eq!(read_page(&[], 1, Some(latest_commit), uncommitted_disk), latest_commit);
+}

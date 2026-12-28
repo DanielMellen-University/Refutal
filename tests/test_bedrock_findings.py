@@ -39,3 +39,4 @@ class BedrockInputsTests(unittest.TestCase):
     def test_mvcc_source_uses_discoverable_top_level_proofs(self):
         source = (SPEC / "mvcc.rs").read_text(encoding="utf-8")
         self.assertIn("older_snapshot_selects_first_newer_version", discover_harnesses(source))
+        self.assertIn("pending_image_hides_an_uncommitted_overwrite", discover_harnesses(source))
