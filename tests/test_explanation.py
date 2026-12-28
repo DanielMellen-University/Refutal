@@ -49,8 +49,25 @@ class ExplanationTests(unittest.TestCase):
 
         row = Finding(
             "queue", "demo", "counterexample", 0.0, {}, "bounded_cbmc", 1,
-            Violation(0, "queue.bound", "hidden"), "other paths hit the bound, so verification is incomplete; hidden",
+            Violation(0, "queue.bound", "hidden"),
+            "hidden; other execution paths reached unwind 8, so verification is incomplete",
         )
         output = render(from_finding(row))
         self.assertIn("verification is incomplete.", output)
         self.assertNotIn("hidden", output)
+
+    def test_report_does_not_infer_an_unwind_from_unrelated_text(self):
+        from dataclasses import replace
+        from refutal.evidence import Finding
+        from refutal.explain_findings import from_finding
+        from refutal.runner import Violation
+
+        row = Finding("queue", "demo", "counterexample", 0.0, {}, "bounded_cbmc", 1,
+                      Violation(0, "queue.bound", "omitted"), None)
+        for reason in (
+            "could not read metadata, so verification is incomplete",
+            "other execution paths reached unwind 8, so verification is incomplete; unrelated",
+            "other execution paths reached unwind zero, so verification is incomplete",
+        ):
+            with self.subTest(reason=reason):
+                self.assertNotIn("unwind", render(from_finding(replace(row, reason=reason))))
