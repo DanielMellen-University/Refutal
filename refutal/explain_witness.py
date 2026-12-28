@@ -95,3 +95,20 @@ def cbmc(raw: dict, name: str, hit: dict) -> Explanation:
         raise InputError("CBMC failure does not agree with its terminal event")
     steps = [_cbmc_step(row, index) for index, row in enumerate(rows[:-1])]
     return Explanation(f"CBMC: {label(name)}", (*steps, failed_step(hit, _cbmc_location(rows[-1]))))
+
+
+def kani(raw: dict, name: str, hit: dict) -> Explanation:
+    failure, model = raw.get("failure"), raw.get("model")
+    if (
+        not isinstance(failure, dict) or not isinstance(model, dict)
+        or failure.get("identifier") != hit["invariant"] or hit["step"] != 0
+        or type(failure.get("trace_available")) is not bool
+    ):
+        raise InputError("Kani failure does not agree with its saved evidence")
+    where = location(model.get("source"), failure.get("line"))
+    trace = (
+        "The witness reports trace availability but contains no ordered state changes."
+        if failure["trace_available"] else
+        "The witness contains no recorded trace."
+    )
+    return Explanation(f"Kani: {label(name)}", (Step(trace), failed_step(hit, where)))
