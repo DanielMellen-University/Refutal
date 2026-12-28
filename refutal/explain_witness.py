@@ -47,3 +47,32 @@ def observed(raw: dict, name: str, hit: dict) -> Explanation:
     steps = [Step(f"The trace recorded state {index} with {len(row)} fields.")
              for index, row in enumerate(rows)]
     return Explanation(f"Observed trace: {label(name)}", (*steps, failed_step(hit)))
+
+
+def _cbmc_step(row: dict, index: int) -> Step:
+    description = {
+        "input": "an input",
+        "assignment": "an assignment",
+        "failure": "a failure",
+        "location-only": "a source location",
+        "loop-head": "a loop entry",
+        "function-call": "a function call",
+        "function-return": "a function return",
+        "output": "an output",
+    }
+    kind = row.get("stepType")
+    if not isinstance(kind, str) or kind not in description:
+        raise InputError("unsupported CBMC event kind")
+    return Step(f"CBMC recorded {description[kind]} at step {index}.")
+
+
+def cbmc(raw: dict, name: str, hit: dict) -> Explanation:
+    rows = event_rows(raw.get("trace"))
+    if (
+        hit["step"] != len(rows) - 1
+        or rows[-1].get("stepType") != "failure"
+        or rows[-1].get("property") != hit["invariant"]
+    ):
+        raise InputError("CBMC failure does not agree with its terminal event")
+    steps = [_cbmc_step(row, index) for index, row in enumerate(rows[:-1])]
+    return Explanation(f"CBMC: {label(name)}", (*steps, failed_step(hit)))
