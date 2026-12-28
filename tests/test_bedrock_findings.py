@@ -49,6 +49,7 @@ class BedrockInputsTests(unittest.TestCase):
         self.assertIn("older_snapshot_selects_first_newer_version", discover_harnesses(source))
         self.assertIn("pending_image_hides_an_uncommitted_overwrite", discover_harnesses(source))
         self.assertIn("collection_preserves_every_active_snapshot_read", discover_harnesses(source))
+        self.assertIn("unrelated_commits_leave_the_page_snapshot_unchanged", discover_harnesses(source))
 
     def test_config_loads_the_exact_wal_bytes_with_a_bounded_unwind(self):
         config = SPEC / "refutal.toml"

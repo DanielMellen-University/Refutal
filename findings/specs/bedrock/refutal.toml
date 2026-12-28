@@ -22,6 +22,6 @@ adapter = "kani"
 
 [checks.kani]
 source = "mvcc.rs"
-sha256 = "d24d6857514e27cdd3c610d6b057407866136219f79ca2389c5f5271ce2fd762"
+sha256 = "d63db3d99a786edd661067aead6062a19d2732687df65a5837440d37d02bc13a"
 unwind = 8
 timeout = 90

@@ -68,3 +68,21 @@ fn collection_preserves_every_active_snapshot_read() {
     }
     assert_eq!(keep, [live0, live1]);
 }
+
+#[cfg(kani)]
+#[kani::proof]
+fn unrelated_commits_leave_the_page_snapshot_unchanged() {
+    let initial: u8 = kani::any();
+    let changed: u8 = kani::any();
+    let latest: u8 = kani::any();
+    let ts: u8 = kani::any();
+    kani::assume(ts <= 4);
+    // Commits 1 and 3 changed other pages. Only 2 and 4 replaced this one.
+    let versions = [(2, initial), (4, changed)];
+    let expected = match ts {
+        0 | 1 => initial,
+        2 | 3 => changed,
+        _ => latest,
+    };
+    assert_eq!(read_page(&versions, ts, None, latest), expected);
+}
