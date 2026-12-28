@@ -33,8 +33,8 @@ class WitnessTests(unittest.TestCase):
         raw["states"] = [{"size": "not for display"}, {"size": 12345}]
         self.assertEqual(render(observed(raw, raw["case"], raw["violation"])), (
             "Observed trace: queue-bound\n"
-            "1. The trace recorded state 0 with 1 fields.\n"
-            "2. The trace recorded state 1 with 1 fields.\n"
+            "1. The trace recorded state 0 with 1 field.\n"
+            "2. The trace recorded state 1 with 1 field.\n"
             "3. The check queue.bound failed at recorded step 1."
         ))
         with self.assertRaises(InputError):
@@ -51,8 +51,8 @@ class WitnessTests(unittest.TestCase):
             {"stepType": "failure", "property": "queue.bound"},
         ]
         self.assertEqual(render(cbmc(raw, raw["case"], raw["violation"])), (
-            "CBMC: queue-bound\n1. CBMC recorded an input at step 0.\n"
-            "2. CBMC recorded an assignment at step 1.\n"
+            "CBMC: queue-bound\n1. CBMC recorded an input at step 0. The input contains 1 value; contents are omitted.\n"
+            "2. CBMC recorded an assignment at step 1. The assigned value is omitted.\n"
             "3. The check queue.bound failed at recorded step 2."
         ))
         raw["trace"][-1]["property"] = "different"
@@ -65,11 +65,11 @@ class WitnessTests(unittest.TestCase):
 
         raw = witness("cbmc", step=1)
         raw["trace"] = [
-            {"stepType": "assignment", "sourceLocation": {"file": "/private/name.c", "line": 2}},
+            {"stepType": "assignment", "value": 1, "sourceLocation": {"file": "/private/name.c", "line": 2}},
             {"stepType": "failure", "property": "queue.bound",
              "sourceLocation": {"file": "fixture/queue.c", "line": 8}},
         ]
         self.assertEqual(render(cbmc(raw, raw["case"], raw["violation"])), (
-            "CBMC: queue-bound\n1. CBMC recorded an assignment at step 0.\n"
+            "CBMC: queue-bound\n1. CBMC recorded an assignment at step 0. The assigned value is omitted.\n"
             "2. The check queue.bound failed at recorded step 1. (queue.c:8)"
         ))

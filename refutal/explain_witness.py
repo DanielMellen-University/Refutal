@@ -40,11 +40,15 @@ def failed_step(hit: dict[str, Any], where: Location | None = None) -> Step:
     return Step(f"The check {label(hit['invariant'])} failed at recorded step {hit['step']}.", where)
 
 
+def _quantity(count: int, noun: str) -> str:
+    return f"{count} {noun}" + ("" if count == 1 else "s")
+
+
 def observed(raw: dict, name: str, hit: dict) -> Explanation:
     rows = event_rows(raw.get("states"))
     if hit["step"] != len(rows) - 1:
         raise InputError("recorded failure is not the final observed state")
-    steps = [Step(f"The trace recorded state {index} with {len(row)} fields.")
+    steps = [Step(f"The trace recorded state {index} with {_quantity(len(row), 'field')}.")
              for index, row in enumerate(rows)]
     return Explanation(f"Observed trace: {label(name)}", (*steps, failed_step(hit)))
 
@@ -68,7 +72,17 @@ def _cbmc_step(row: dict, index: int) -> Step:
     kind = row.get("stepType")
     if not isinstance(kind, str) or kind not in description:
         raise InputError("unsupported CBMC event kind")
-    return Step(f"CBMC recorded {description[kind]} at step {index}.", _cbmc_location(row))
+    sentence = f"CBMC recorded {description[kind]} at step {index}."
+    if kind == "input":
+        values = row.get("values")
+        if not isinstance(values, list) or not 1 <= len(values) <= MAX_EVENTS:
+            raise InputError("CBMC input event has invalid value count")
+        sentence += f" The input contains {_quantity(len(values), 'value')}; contents are omitted."
+    elif kind == "assignment":
+        if "value" not in row:
+            raise InputError("CBMC assignment event is missing its value")
+        sentence += " The assigned value is omitted."
+    return Step(sentence, _cbmc_location(row))
 
 
 def cbmc(raw: dict, name: str, hit: dict) -> Explanation:
