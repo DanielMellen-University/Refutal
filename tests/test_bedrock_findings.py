@@ -108,3 +108,15 @@ class BedrockInputsTests(unittest.TestCase):
         for row in results:
             self.assertEqual((row["scope"], row["outcome"]), ("not_run", "skipped"))
             self.assertIn("missing preinstalled Linux Kani", row["reason"])
+
+    def test_recorded_evidence_shows_no_proof_or_native_execution(self):
+        evidence = json.loads((SPEC / "run-evidence.json").read_text(encoding="utf-8"))
+        self.assertEqual(evidence["target_commit"], PIN)
+        for row in evidence["kani"]["results"]:
+            self.assertEqual((row["scope"], row["outcome"], row["observed_steps"]), ("not_run", "skipped", 0))
+            self.assertIsNone(row["counterexample"])
+            self.assertNotIn("kani", row["tool_versions"])
+        native = evidence["native_check"]
+        self.assertEqual(native["outcome"], "skipped")
+        self.assertEqual((native["stages"], native["artifacts"]), ([], []))
+        self.assertEqual(native["source"], evidence["native_plan"]["source"])
