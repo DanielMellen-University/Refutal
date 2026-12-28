@@ -25,3 +25,14 @@ source = "retirement.rs"
 sha256 = "b0b5516deb8b6da18912deb0552377c81bd56045d44c85c670c569f0e6395061"
 unwind = 1
 timeout = 90
+
+[[checks]]
+name = "selection"
+target = "silicon-bounded-models"
+adapter = "kani"
+
+[checks.kani]
+source = "selection.rs"
+sha256 = "b590425ead28423a61d1d3547dd5d93941a9de0f610692e7ca044f1f9d236905"
+unwind = 8
+timeout = 90
