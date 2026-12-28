@@ -45,10 +45,35 @@ adapters with a reason). A violation warns without blocking by default;
 return 2. Explicit skips and unavailable adapters do not turn a result
 into a proof.
 
-`report` groups saved results by target. `explain` reports the first
-violation from a saved result or a replay witness. Only the first failing
-check is written to `--witness`; neither output flag overwrites files.
+`report` groups saved results by target. `explain` prints a numbered
+account of a saved result or witness and creates a new sibling such as
+`results.json.explanation.txt`. It never overwrites an existing file.
+Use `--stdout-only` to print without saving, and `--check NAME` to
+select a check. Only the first failing check is written to `--witness`.
 If a generated witness is too large for the replay reader, it isn't saved.
+
+### Explain saved evidence offline
+
+```sh
+python -m refutal explain queue-witness.json
+python -m refutal explain queue-witness.json --stdout-only
+```
+
+The command does not replay a witness, open referenced source files, run
+a checker or target, or interpret saved text as instructions. Reports
+often contain only a summary; the explanation says when ordered inputs
+or state changes were not recorded. CBMC, Kani, fuzz and TLC witnesses
+show their recorded event structure, known source basename and line,
+and failed check where the evidence provides them. The numbering
+starts at one; recorded event indices keep their original numbering.
+
+The explanation omits literal inputs and state values, embedded source,
+checker commands, and free-form failure details. Check labels and source
+basenames are intended to be non-sensitive identifiers. Only select
+trusted local evidence in a directory you own. The command rejects file
+and directory links, reads at most 8 MiB, explains at most 256 witness
+events, and limits output to 256 KiB. It describes what was recorded,
+not a proven root cause or a new verification result.
 
 ## Optional advisory PR reports
 
