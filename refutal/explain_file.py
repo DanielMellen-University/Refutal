@@ -16,8 +16,22 @@ _REPARSE = getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
 _DIRECTORY_FD = bool(_DIRECTORY and os.open in os.supports_dir_fd and os.stat in os.supports_dir_fd)
 
 
+def _is_reparse(info: os.stat_result) -> bool:
+    return bool(getattr(info, "st_file_attributes", 0) & _REPARSE)
+
+
 def _regular(info: os.stat_result) -> bool:
-    return stat.S_ISREG(info.st_mode) and not (getattr(info, "st_file_attributes", 0) & _REPARSE)
+    return stat.S_ISREG(info.st_mode) and not _is_reparse(info)
+
+
+def _directory_identity(path: Path) -> os.stat_result:
+    # Windows may spell a regular directory using an 8.3 alias. Comparing
+    # path spellings rejects it; lstat identifies actual filesystem links.
+    for component in reversed((path, *path.parents)):
+        info = component.lstat()
+        if not stat.S_ISDIR(info.st_mode) or _is_reparse(info):
+            raise InputError("saved result directory must not use a link")
+    return info
 
 
 @dataclass(frozen=True)
@@ -33,10 +47,7 @@ class EvidenceFile:
             raise InputError("saved result child name is not portable")
         if self.directory_fd is not None:
             return os.open(name, flags, mode, dir_fd=self.directory_fd)
-        if (
-            self.path.parent.resolve(strict=True) != self.path.parent
-            or not os.path.samestat(self.directory, self.path.parent.stat())
-        ):
+        if not os.path.samestat(self.directory, _directory_identity(self.path.parent)):
             raise InputError("saved result directory changed")
         return os.open(self.path.parent / name, flags, mode)
 
@@ -88,9 +99,7 @@ def open_evidence(path: Path):
         try:
             absolute = Path(os.path.abspath(path))
             parent = absolute.parent
-            if parent.resolve(strict=True) != parent:
-                raise InputError("saved result directory must not use a link")
-            directory = parent.stat()
+            directory = _directory_identity(parent)
             if _DIRECTORY_FD:
                 fd = os.open(parent, os.O_RDONLY | _DIRECTORY | _NOFOLLOW)
                 if not os.path.samestat(directory, os.fstat(fd)):

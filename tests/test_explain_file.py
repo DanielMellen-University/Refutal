@@ -78,3 +78,31 @@ class ExplainFileTests(unittest.TestCase):
                 with open_evidence(aliased / "result.json"):
                     self.fail("link was accepted")
             self.assertFalse((real / "result.json.explanation.txt").exists())
+
+    def test_owned_temp_path_needs_no_canonical_spelling(self):
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / "result.json"
+            path.write_bytes(b"{}")
+            with open_evidence(path) as evidence:
+                self.assertEqual(evidence.read(), {})
+                evidence.save(b"safe\n")
+            self.assertEqual(path.with_name(path.name + ".explanation.txt").read_bytes(), b"safe\n")
+
+    def test_real_reparse_metadata_is_not_a_portable_directory_alias(self):
+        import stat
+        from types import SimpleNamespace
+        from refutal.explain_file import _directory_identity
+
+        ordinary = SimpleNamespace(st_mode=stat.S_IFDIR, st_file_attributes=0)
+        reparse = SimpleNamespace(st_mode=stat.S_IFDIR, st_file_attributes=0x400)
+        with (
+            patch("refutal.explain_file._REPARSE", 0x400),
+            patch.object(Path, "lstat", return_value=ordinary),
+        ):
+            self.assertIs(_directory_identity(Path.cwd()), ordinary)
+        with (
+            patch("refutal.explain_file._REPARSE", 0x400),
+            patch.object(Path, "lstat", return_value=reparse),
+        ):
+            with self.assertRaisesRegex(InputError, "must not use a link"):
+                _directory_identity(Path.cwd())
