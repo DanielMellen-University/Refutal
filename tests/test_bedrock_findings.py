@@ -89,3 +89,19 @@ class BedrockInputsTests(unittest.TestCase):
         for row in results:
             self.assertEqual((row["scope"], row["outcome"]), ("not_run", "skipped"))
             self.assertIn("--allow-kani", row["reason"])
+
+    def test_missing_solver_is_not_a_model_pass_after_opt_in(self):
+        args = ["run", "--config", str(SPEC / "refutal.toml"), "--allow-kani", "--strict", "--json"]
+        out = StringIO()
+        with (
+            patch("refutal.kani_run.find_kani", return_value=None),
+            patch("refutal.kani_run.invoke_kani") as invoke,
+            redirect_stdout(out),
+        ):
+            self.assertEqual(main(args), 0)
+            invoke.assert_not_called()
+        results = json.loads(out.getvalue())["results"]
+        self.assertEqual([row["check"] for row in results], ["bedrock-wal", "bedrock-mvcc"])
+        for row in results:
+            self.assertEqual((row["scope"], row["outcome"]), ("not_run", "skipped"))
+            self.assertIn("missing preinstalled Linux Kani", row["reason"])
