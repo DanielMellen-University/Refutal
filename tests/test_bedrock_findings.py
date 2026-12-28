@@ -3,7 +3,9 @@
 import json
 from pathlib import Path
 import unittest
+from refutal.config import read_config
 from refutal.kani_discovery import discover_harnesses
+from refutal.kani_source import read_kani_source
 
 ROOT = Path(__file__).resolve().parents[1]
 FINDINGS = ROOT / "findings"
@@ -41,3 +43,12 @@ class BedrockInputsTests(unittest.TestCase):
         self.assertIn("older_snapshot_selects_first_newer_version", discover_harnesses(source))
         self.assertIn("pending_image_hides_an_uncommitted_overwrite", discover_harnesses(source))
         self.assertIn("collection_preserves_every_active_snapshot_read", discover_harnesses(source))
+
+    def test_config_loads_the_exact_wal_bytes_with_a_bounded_unwind(self):
+        config = SPEC / "refutal.toml"
+        wal = next(check for check in read_config(config) if check.case.name == "bedrock-wal")
+        self.assertEqual(wal.target, "DanielMellen-University/Bedrock")
+        self.assertEqual(wal.case.adapter, "kani")
+        self.assertEqual(wal.kani.options.unwind, 8)
+        self.assertEqual(wal.kani.options.timeout, 90)
+        self.assertEqual(read_kani_source(config, wal.kani).encode(), (SPEC / "wal.rs").read_bytes())

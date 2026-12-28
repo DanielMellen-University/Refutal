@@ -1,0 +1,16 @@
+version = 1
+
+[[targets]]
+name = "bedrock-models"
+repo = "DanielMellen-University/Bedrock"
+
+[[checks]]
+name = "bedrock-wal"
+target = "bedrock-models"
+adapter = "kani"
+
+[checks.kani]
+source = "wal.rs"
+sha256 = "cc5dbddd6ecdfea0ffa8bfb604a570e73cc93237ac056c865c8a915040ccb841"
+unwind = 8
+timeout = 90
