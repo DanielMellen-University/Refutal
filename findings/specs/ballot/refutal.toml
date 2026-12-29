@@ -1,0 +1,41 @@
+version = 1
+
+[[targets]]
+name = "ballot"
+repo = "DanielMellen-University/Ballot"
+
+[[checks]]
+name = "ballot-election-three"
+target = "ballot"
+adapter = "tla"
+
+[checks.tla]
+spec = "BallotElection.tla"
+config = "Three.cfg"
+spec_sha256 = "8705e97b8cc6632bf800525690628f0778c608a1826be27c2911ff005c4c8e6e"
+config_sha256 = "86cf88b785aa0ad095973f93cf167e3246e9203849fe253dcb4c38989c9471e9"
+timeout = 60
+
+[[checks]]
+name = "ballot-election-five"
+target = "ballot"
+adapter = "tla"
+
+[checks.tla]
+spec = "BallotElection.tla"
+config = "Five.cfg"
+spec_sha256 = "8705e97b8cc6632bf800525690628f0778c608a1826be27c2911ff005c4c8e6e"
+config_sha256 = "3f315595dc3e879a7b276e3d0d28dfe4c40597a08a8be076e191391b108d011b"
+timeout = 60
+
+[[checks]]
+name = "ballot-election-one"
+target = "ballot"
+adapter = "tla"
+
+[checks.tla]
+spec = "BallotElection.tla"
+config = "One.cfg"
+spec_sha256 = "8705e97b8cc6632bf800525690628f0778c608a1826be27c2911ff005c4c8e6e"
+config_sha256 = "efbeaad21133e3f51cba8a52dbf8a693ecbad9e8f4e6cbd2e42f62fabb2311d6"
+timeout = 60
