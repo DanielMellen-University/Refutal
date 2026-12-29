@@ -75,3 +75,14 @@ class RelicFindingsTests(unittest.TestCase):
         self.assertIn("specs/relic/runtime.json", report)
         self.assertIn("would not prove the full runtime", report)
         self.assertIn("not run", report.lower())
+
+    def test_model_helpers_and_license_are_present(self) -> None:
+        model = (SPEC / "integer_model.c").read_text(encoding="utf-8")
+        for helper in ("add_ovf", "sub_ovf", "mul_ovf"):
+            self.assertIn(f"static int {helper}(", model)
+        license_text = (SPEC / "RELIC-LICENSE.txt").read_text(encoding="utf-8")
+        self.assertIn("Copyright (c) 2026 Daniel Mellen", license_text)
+        self.assertEqual(
+            hashlib.sha256(model.encode("utf-8")).hexdigest(),
+            read_config(CONFIG)[0].cbmc.sha256,
+        )
