@@ -1,0 +1,17 @@
+version = 1
+
+[[targets]]
+name = "relic"
+repo = "DanielMellen-University/Relic"
+
+[[checks]]
+name = "relic-integer-guards"
+target = "relic"
+adapter = "cbmc"
+
+[checks.cbmc]
+source = "integer_model.c"
+sha256 = "aaa6570c7533ce86d49f6c0dab962d1b25c5ee10df366bc14534733d9d9fbd22"
+unwind = 8
+timeout = 30
+checks = ["overflow", "assertions"]

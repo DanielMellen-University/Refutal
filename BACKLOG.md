@@ -10,6 +10,7 @@
 - **RF-008**: Opt-in advisory checks and a non-installed GitHub Actions template; operational errors remain nonzero (done, #6).
 - **RF-009**: Terminal report and local read-only web dashboard.
 - **RF-010**: Release v1.0.0 with examples, documentation and known limits.
+- **RF-011**: Refutal real run on Relic with findings report (`findings/relic.md`) (done, #15).
 
 - **RF-012**: Refutal real run on Bedrock with findings report (done, #10).
 
