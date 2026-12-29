@@ -26,9 +26,10 @@ verbatim from `runtime/c/rl_ops.c` at the pinned Relic commit (lines
 19-38); see [RELIC-LICENSE.txt](specs/relic/RELIC-LICENSE.txt). The
 model's default entry point is a symbolic CBMC harness: each helper is
 called with nondeterministic `long long` operands and checked against
-an independent overflow predicate (sign of the unsigned wraparound
-result for addition and subtraction, operand magnitudes against the
-result limit for multiplication), asserting that overflow is reported
+an independent overflow predicate (operand magnitudes against the
+result limit for the result sign, in unsigned arithmetic that never
+wraps, so the configured unsigned-overflow check cannot flag the
+predicates themselves), asserting that overflow is reported
 with the output untouched and that in-range results are exact. The
 authored example tables (ordinary cases, both range endpoints, one
 step past each endpoint) exist only behind
