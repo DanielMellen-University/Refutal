@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "target": "DanielMellen-University/Relic",
+  "commit": "2c82070d294022c2e77a7d35751849166bd7e568",
+  "runtime": [
+    {
+      "path": "runtime/c/relic.h",
+      "git_blob": "3fed9131dc1bf735ca92be4ee50928854af96a24"
+    },
+    {
+      "path": "runtime/c/rl_builtins.c",
+      "git_blob": "5706ebaffde8c022865c3df52081c4f24ab0d289"
+    },
+    {
+      "path": "runtime/c/rl_core.c",
+      "git_blob": "26965ffb739178a0de21cf8b1ca969391c0b614a"
+    },
+    {
+      "path": "runtime/c/rl_gfx_stub.c",
+      "git_blob": "f46d398e26b59fe48be9f678c48d3cbf81f6eaec"
+    },
+    {
+      "path": "runtime/c/rl_host.c",
+      "git_blob": "c1340fafe2d032eb410fecae269895c862a5a4e0"
+    },
+    {
+      "path": "runtime/c/rl_internal.h",
+      "git_blob": "e0992a0bd2ede1dde7259037369fcd786469c65f"
+    },
+    {
+      "path": "runtime/c/rl_ops.c",
+      "git_blob": "0e75dbc8b67198006d2a18026ded4ab49d2894c5"
+    },
+    {
+      "path": "runtime/c/rl_process.c",
+      "git_blob": "ebd18d24c82dd0498aaedd5e067679c46d69171f"
+    },
+    {
+      "path": "runtime/c/rl_udp.c",
+      "git_blob": "bc0d49caf2149403c3648b20b13056864c7a1cef"
+    }
+  ]
+}
