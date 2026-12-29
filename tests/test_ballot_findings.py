@@ -141,7 +141,10 @@ class BallotModelTests(unittest.TestCase):
         evidence = json.loads((SPEC_DIR / "preflight.json").read_text(encoding="utf-8"))
         config = (SPEC_DIR / "refutal.toml").read_bytes()
         self.assertEqual(evidence["config_sha256"], hashlib.sha256(config).hexdigest())
-        self.assertTrue(evidence["results"])
+        self.assertEqual(
+            [result["check"] for result in evidence["results"]],
+            ["ballot-election-three", "ballot-election-five", "ballot-election-one"],
+        )
         for result in evidence["results"]:
             self.assertEqual(result["outcome"], "skipped")
             self.assertEqual(result["scope"], "not_run")
