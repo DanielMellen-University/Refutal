@@ -14,6 +14,7 @@
 - **RF-012**: Refutal real run on Bedrock with findings report (done, #10).
 
 - **RF-015**: Refutal real run on MONOLITH with findings report (done, #14).
+- **RF-011**: Refutal real run on Relic with findings report (`findings/relic.md`).
 
 External adapters are opt-in and operate only on reviewed local models. Take one
 ticket per PR, with explicit tests and an exact CI result. Keep proof claims
