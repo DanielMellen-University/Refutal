@@ -58,3 +58,20 @@ Relic is claimed by this report.
   Reading a model normalizes CRLF line endings before hashing, so a
   Windows checkout with CRLF endings still matches the reviewed pin
   instead of failing as if the source had changed.
+
+## Reproduce
+
+From the Refutal checkout, listing and the default run are safe without a
+solver; the third command requires explicit opt-in and only invokes a
+matching preinstalled CBMC:
+
+```sh
+python -m refutal list --config findings/specs/relic/refutal.toml --json
+python -m refutal run --config findings/specs/relic/refutal.toml --strict --json
+python -m refutal run --config findings/specs/relic/refutal.toml --allow-cbmc --strict --json
+```
+
+Inspect the JSON outcome, scope, and reason; a timeout, missing
+dependency, or inadequate bound is not evidence of correctness. The
+native fixture check also runs in CI as
+`tests/test_findings_relic.py` when a C compiler is available.
