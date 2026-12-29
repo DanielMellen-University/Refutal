@@ -25,3 +25,10 @@ class RelicFindingsTests(unittest.TestCase):
         item = checks["relic-integer-guards"]
         self.assertEqual(item.target, "DanielMellen-University/Relic")
         self.assertEqual(item.case.adapter, "cbmc")
+
+    def test_all_model_sources_match_the_reviewed_pins(self) -> None:
+        for item in read_config(CONFIG):
+            with self.subTest(check=item.case.name):
+                model = item.cbmc
+                self.assertIsNotNone(model)
+                self.assertIn(b"int main(void)", read_pinned_source(CONFIG, model))
