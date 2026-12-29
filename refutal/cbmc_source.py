@@ -28,6 +28,10 @@ def read_pinned_source(config: Path, model: CbmcModel) -> bytes:
         raise InputError(f"could not read CBMC model: {exc.strerror or type(exc).__name__}") from exc
     if len(data) > MAX_MODEL_BYTES:
         raise InputError(f"CBMC model exceeds {MAX_MODEL_BYTES} bytes")
+    # Reviewed pins are over LF bytes. A Windows checkout may rewrite the
+    # model with CRLF endings; normalize before hashing so line-ending
+    # conversion alone does not look like a source change.
+    data = data.replace(b"\r\n", b"\n")
     if not data or hashlib.sha256(data).hexdigest() != model.sha256:
         raise InputError("CBMC model is empty or its SHA-256 no longer matches the reviewed pin")
     return data
