@@ -134,6 +134,20 @@ class SiliconModelTests(unittest.TestCase):
             self.assertNotIn("\r\n", source)
             self.assertEqual(source, (SPEC_DIR / check.kani.source).read_text(encoding="utf-8"))
 
+    def test_mirror_allocation_reuse_after_retirement(self):
+        for live in range(16):
+            if not live & 1:
+                continue
+            first, after_first = mirror_allocate(live)
+            if first is None:
+                continue
+            retired, after_retire = mirror_retire(after_first, first)
+            self.assertTrue(retired)
+            second, after_second = mirror_allocate(after_retire)
+            self.assertIsNotNone(second)
+            self.assertTrue(after_second & 1)
+            self.assertLessEqual(bin(after_second).count("1"), 4)
+
     def test_adapter_accepts_the_pinned_harnesses(self):
         from refutal.config import read_config
         from refutal.kani_discovery import discover_harnesses
