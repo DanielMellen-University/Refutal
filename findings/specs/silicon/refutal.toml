@@ -1,0 +1,38 @@
+version = 1
+
+[[targets]]
+name = "silicon"
+repo = "DanielMellen-University/Silicon"
+
+[[checks]]
+name = "silicon-task-allocation"
+target = "silicon"
+adapter = "kani"
+
+[checks.kani]
+source = "allocation.rs"
+sha256 = "519e9b0e9f2788b3edae90029c94bb7bb6a41c46e7eafd3c82ec4e878ed5e2f5"
+unwind = 8
+timeout = 90
+
+[[checks]]
+name = "silicon-task-retirement"
+target = "silicon"
+adapter = "kani"
+
+[checks.kani]
+source = "retirement.rs"
+sha256 = "b0b5516deb8b6da18912deb0552377c81bd56045d44c85c670c569f0e6395061"
+unwind = 1
+timeout = 90
+
+[[checks]]
+name = "silicon-task-selection"
+target = "silicon"
+adapter = "kani"
+
+[checks.kani]
+source = "selection.rs"
+sha256 = "b590425ead28423a61d1d3547dd5d93941a9de0f610692e7ca044f1f9d236905"
+unwind = 8
+timeout = 90
