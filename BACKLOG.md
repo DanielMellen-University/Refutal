@@ -11,6 +11,8 @@
 - **RF-009**: Terminal report and local read-only web dashboard.
 - **RF-010**: Release v1.0.0 with examples, documentation and known limits.
 
+- **RF-012**: Refutal real run on Bedrock with findings report (done, #10).
+
 External adapters are opt-in and operate only on reviewed local models. Take one
 ticket per PR, with explicit tests and an exact CI result. Keep proof claims
 tied to the model, property, input and bound actually checked.
