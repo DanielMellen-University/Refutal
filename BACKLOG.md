@@ -18,3 +18,4 @@
 External adapters are opt-in and operate only on reviewed local models. Take one
 ticket per PR, with explicit tests and an exact CI result. Keep proof claims
 tied to the model, property, input and bound actually checked.
+| RF-014 | Ballot bounded election findings (findings/ballot.md) |
