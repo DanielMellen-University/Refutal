@@ -41,3 +41,14 @@ class CbmcSourceTests(unittest.TestCase):
                 self.skipTest("this host does not allow test-created symlinks")
             with self.assertRaises(InputError):
                 read_pinned_source(root / "refutal.toml", model)
+
+    def test_crlf_checkout_matches_the_lf_pin(self):
+        # A CRLF rewrite of the reviewed model is the same source, so it
+        # must hash to the LF pin and read back as LF bytes.
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            source = root / "harness.c"
+            data = b"int main(void) { return 0; }\n"
+            source.write_bytes(data.replace(b"\n", b"\r\n"))
+            model = parse_cbmc_model({"source": "harness.c", "sha256": hashlib.sha256(data).hexdigest()})
+            self.assertEqual(read_pinned_source(root / "refutal.toml", model), data)
