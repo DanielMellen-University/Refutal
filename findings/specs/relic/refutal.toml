@@ -11,7 +11,7 @@ adapter = "cbmc"
 
 [checks.cbmc]
 source = "integer_model.c"
-sha256 = "ca693e4b9502966c8e2770f9d10aea6d998e65bde74975628d006c403efdfe38"
+sha256 = "8553323dd1e39b448ee48712e589702fa62b0fdd9bf06201eb1dd5c242cbb689"
 unwind = 8
 timeout = 30
 checks = ["overflow", "assertions"]
