@@ -11,3 +11,14 @@ From `src/kernel.rs` at the pin (`MAX_TASKS = 4`, slot 0 is the protected consol
 - Round-robin selection (`task_switch`) always lands on a live slot and skips no eligible slot in scan order.
 
 Each harness uses symbolic inputs (`kani::any()`) over the live-slot mask and, where relevant, the task id or current slot, with independent expected-value predicates.
+
+## Checks and results
+
+The [Refutal configuration](specs/silicon/refutal.toml) pins three Kani checks: `silicon-task-allocation` (unwind 8), `silicon-task-retirement` (unwind 1), and `silicon-task-selection` (unwind 8). Run with a preinstalled Kani:
+
+```sh
+python -m refutal list --config findings/specs/silicon/refutal.toml --json
+python -m refutal run --config findings/specs/silicon/refutal.toml --allow-kani --strict
+```
+
+**Native verdict: not run.** Kani and Cargo were not installed in the verification environment, so the adapter returned skipped/not-run for every check. No property is reported as proved, no counterexample was produced, and no Silicon implementation bug was established. The recorded adapter evidence is in [preflight.json](specs/silicon/preflight.json). The JIT and reference interpreter were not run, so no JIT-versus-interpreter equivalence is claimed.
