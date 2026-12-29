@@ -52,3 +52,14 @@ class CbmcSourceTests(unittest.TestCase):
             source.write_bytes(data.replace(b"\n", b"\r\n"))
             model = parse_cbmc_model({"source": "harness.c", "sha256": hashlib.sha256(data).hexdigest()})
             self.assertEqual(read_pinned_source(root / "refutal.toml", model), data)
+
+    def test_raw_crlf_pin_is_accepted_exactly(self):
+        # A pin recorded over CRLF bytes must keep matching those exact
+        # bytes; normalization is only a fallback for LF pins.
+        with TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            source = root / "harness.c"
+            data = b"int main(void) { return 0; }\r\n"
+            source.write_bytes(data)
+            model = parse_cbmc_model({"source": "harness.c", "sha256": hashlib.sha256(data).hexdigest()})
+            self.assertEqual(read_pinned_source(root / "refutal.toml", model), data)
