@@ -13,6 +13,8 @@
 
 - **RF-012**: Refutal real run on Bedrock with findings report (done, #10).
 
+- **RF-015**: Refutal real run on MONOLITH with findings report (done, #14).
+
 External adapters are opt-in and operate only on reviewed local models. Take one
 ticket per PR, with explicit tests and an exact CI result. Keep proof claims
 tied to the model, property, input and bound actually checked.
