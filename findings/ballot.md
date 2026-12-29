@@ -27,7 +27,7 @@ python -m refutal run --config findings/specs/ballot/refutal.toml --allow-tlc --
 
 ### Corroboration, not a formal result
 
-An exhaustive Python mirror of the model transitions runs in CI (`tests/test_ballot_findings.py`). It explored 231 states and 407 edges for the three-node profile, 813 states with equal log ranks, and 5 states for one node, checking one leader per term, one vote per term, majority, and term monotonicity in every state. A local five-node mirror run explored 59,659 states. These counts describe the mirror, not a TLC run and not the Rust code.
+An exhaustive Python mirror of the model transitions runs in CI (`tests/test_ballot_findings.py`). It explored 231 states and 407 edges for the three-node profile, 813 states with equal log ranks, and 5 states for one node, checking one leader per term, one vote per term, majority, and term monotonicity in every state. The five-node mirror explored 59,659 states and 163,209 edges in the same CI test. These counts describe the mirror, not a TLC run and not the Rust code.
 
 ## Model versus Rust code
 
