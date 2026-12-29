@@ -1,0 +1,74 @@
+----------------------------- MODULE BallotElection -----------------------------
+EXTENDS Naturals, FiniteSets, Sequences
+
+(***************************************************************************)
+(* Bounded model of Ballot leader election (src/election.rs at the pin).  *)
+(* Campaign increments the term and self-votes; a peer grants only when   *)
+(* it has not voted for someone else in that term and the candidate log   *)
+(* rank is at least its own. LogEnds abstracts the (last log term, last   *)
+(* log index) pair as one rank preserving log_up_to_date order.           *)
+(***************************************************************************)
+
+CONSTANTS NodeCount, MaxTerm, LogEnds
+ASSUME /\ NodeCount \in 1..5
+       /\ MaxTerm \in 1..3
+       /\ Len(LogEnds) = NodeCount
+
+Nodes == 1..NodeCount
+Terms == 0..MaxTerm
+ElectionTerms == 1..MaxTerm
+Majority == (NodeCount \div 2) + 1
+
+VARIABLES peers, voteAudit, termAudit, elected
+
+vars == <<peers, voteAudit, termAudit, elected>>
+
+Init ==
+    /\ peers = [n \in Nodes |-> [term |-> 0, role |-> "follower",
+                                 vote |-> 0, seen |-> {}]]
+    /\ voteAudit = [t \in ElectionTerms |-> [n \in Nodes |-> {}]]
+    /\ termAudit = [n \in Nodes |-> {0}]
+    /\ elected = [t \in ElectionTerms |-> {}]
+
+Campaign(n) ==
+    LET t == peers[n].term + 1
+    IN  /\ peers[n].role # "leader"
+        /\ t \in ElectionTerms
+        /\ peers' = [peers EXCEPT ![n] = [term |-> t, role |-> "candidate",
+                                           vote |-> n, seen |-> {n}]]
+        /\ voteAudit' = [voteAudit EXCEPT ![t][n] = @ \cup {n}]
+        /\ termAudit' = [termAudit EXCEPT ![n] = @ \cup {t}]
+        /\ UNCHANGED elected
+
+Grant(v, c) ==
+    LET t == peers[c].term
+    IN  /\ v # c
+        /\ peers[c].role = "candidate"
+        /\ t >= peers[v].term
+        /\ t \in ElectionTerms
+        /\ peers[v].vote = 0 \/ peers[v].term < t \/ peers[v].vote = c
+        /\ peers[v].role # "leader" \/ peers[v].term < t
+        /\ LogEnds[c] >= LogEnds[v]
+        /\ v \notin peers[c].seen
+        /\ peers' = [peers EXCEPT
+              ![v] = [term |-> t, role |-> "follower", vote |-> c,
+                      seen |-> peers[v].seen],
+              ![c] = [term |-> t, role |-> "candidate", vote |-> c,
+                      seen |-> peers[c].seen \cup {v}]]
+        /\ voteAudit' = [voteAudit EXCEPT ![t][c] = @ \cup {v}]
+        /\ termAudit' = [termAudit EXCEPT ![v] = @ \cup {t}]
+        /\ UNCHANGED elected
+
+Next == (\E n \in Nodes: Campaign(n))
+        \/ (\E v, c \in Nodes: Grant(v, c))
+        \/ UNCHANGED vars
+
+Spec == Init /\ [][Next]_vars
+
+TypeOK ==
+    /\ peers \in [Nodes -> [term: Terms, role: {"follower", "candidate", "leader"},
+                             vote: Nodes \cup {0}, seen: SUBSET Nodes]]
+    /\ voteAudit \in [ElectionTerms -> [Nodes -> SUBSET Nodes]]
+    /\ termAudit \in [Nodes -> SUBSET Terms]
+    /\ elected \in [ElectionTerms -> SUBSET Nodes]
+=============================================================================
