@@ -94,6 +94,17 @@ class SiliconModelTests(unittest.TestCase):
                 self.assertEqual(picked == current, bin(live).count("1") == 1)
         self.assertEqual(cases, 20)
 
+    def test_report_and_source_pin_agree(self):
+        import json
+
+        pin = json.loads((SPEC_DIR / "source-pin.json").read_text(encoding="utf-8"))
+        self.assertEqual(pin["commit"], PIN)
+        text = REPORT.read_text(encoding="utf-8")
+        self.assertIn(f"https://github.com/DanielMellen-University/Silicon/tree/{PIN}", text)
+        self.assertIn("read-only inspection", text)
+        self.assertIn("Native verdict: not run.", text)
+        self.assertIn("No property is reported as proved", text)
+
     def test_adapter_accepts_the_pinned_harnesses(self):
         from refutal.config import read_config
         from refutal.kani_discovery import discover_harnesses
