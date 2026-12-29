@@ -18,8 +18,11 @@ The [Refutal configuration](specs/silicon/refutal.toml) pins three Kani checks: 
 
 ```sh
 python -m refutal list --config findings/specs/silicon/refutal.toml --json
-python -m refutal run --config findings/specs/silicon/refutal.toml --allow-kani --strict
+python -m refutal run --config findings/specs/silicon/refutal.toml --allow-kani --strict --check silicon-task-allocation --check silicon-task-retirement
+python -m refutal run --config findings/specs/silicon/refutal.toml --allow-kani --strict --check silicon-task-selection
 ```
+
+The adapter allows at most two Kani models per invocation, so the three checks run as two plus one.
 
 **Native verdict: not run.** Kani and Cargo were not installed in the verification environment, so the adapter returned skipped/not-run for every check. No property is reported as proved, no counterexample was produced, and no Silicon implementation bug was established. The recorded adapter evidence is in [preflight.json](specs/silicon/preflight.json). The JIT and reference interpreter were not run, so no JIT-versus-interpreter equivalence is claimed.
 
