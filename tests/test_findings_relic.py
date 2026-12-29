@@ -1,0 +1,27 @@
+"""Portable checks for the standalone RF-011 report and models."""
+
+import hashlib
+import json
+from pathlib import Path
+import re
+import shutil
+import subprocess
+from tempfile import TemporaryDirectory
+import unittest
+
+from refutal.cbmc_source import read_pinned_source
+from refutal.config import read_config
+
+ROOT = Path(__file__).resolve().parents[1]
+SPEC = ROOT / "findings" / "specs" / "relic"
+CONFIG = SPEC / "refutal.toml"
+REPORT = ROOT / "findings" / "relic.md"
+
+
+class RelicFindingsTests(unittest.TestCase):
+
+    def test_config_loads_named_relic_guard_model(self) -> None:
+        checks = {item.case.name: item for item in read_config(CONFIG)}
+        item = checks["relic-integer-guards"]
+        self.assertEqual(item.target, "DanielMellen-University/Relic")
+        self.assertEqual(item.case.adapter, "cbmc")
