@@ -14,6 +14,11 @@ static int add_ovf(long long x, long long y, long long *r) {
     *r = x + y;
     return 0;
 }
+static int sub_ovf(long long x, long long y, long long *r) {
+    if ((y < 0 && x > LLONG_MAX + y) || (y > 0 && x < LLONG_MIN + y)) return 1;
+    *r = x - y;
+    return 0;
+}
 
 struct example {
     long long x, y, result;
@@ -42,6 +47,14 @@ int main(void) {
         { LLONG_MAX, 1, 0, 1 },
         { LLONG_MIN, -1, 0, 1 },
     };
+    static const struct example subtraction[] = {
+        { 4, -9, 13, 0 },
+        { LLONG_MIN, LLONG_MIN, 0, 0 },
+        { LLONG_MAX, LLONG_MAX, 0, 0 },
+        { LLONG_MIN, 1, 0, 1 },
+        { LLONG_MAX, -1, 0, 1 },
+    };
     check_examples(add_ovf, addition, sizeof addition / sizeof addition[0]);
+    check_examples(sub_ovf, subtraction, sizeof subtraction / sizeof subtraction[0]);
     return 0;
 }
