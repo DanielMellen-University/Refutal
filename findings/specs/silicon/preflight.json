@@ -1,0 +1,47 @@
+{
+  "config_sha256": "cc68a8b17cfa966b3367c1bf4c98fb2406cbf09e23725729220d1d3b44529bcf",
+  "results": [
+    {
+      "check": "silicon-task-allocation",
+      "counterexample": null,
+      "duration_ms": 0.307,
+      "observed_steps": 0,
+      "outcome": "skipped",
+      "reason": "missing preinstalled Linux Kani 0.69.0 release; set up the matching release separately (https://model-checking.github.io/kani/install-guide.html)",
+      "scope": "not_run",
+      "target": "DanielMellen-University/Silicon",
+      "tool_versions": {
+        "python": "3.12.3",
+        "refutal": "0.1.0"
+      }
+    },
+    {
+      "check": "silicon-task-retirement",
+      "counterexample": null,
+      "duration_ms": 0.198,
+      "observed_steps": 0,
+      "outcome": "skipped",
+      "reason": "missing preinstalled Linux Kani 0.69.0 release; set up the matching release separately (https://model-checking.github.io/kani/install-guide.html)",
+      "scope": "not_run",
+      "target": "DanielMellen-University/Silicon",
+      "tool_versions": {
+        "python": "3.12.3",
+        "refutal": "0.1.0"
+      }
+    },
+    {
+      "check": "silicon-task-selection",
+      "counterexample": null,
+      "duration_ms": 0.253,
+      "observed_steps": 0,
+      "outcome": "skipped",
+      "reason": "missing preinstalled Linux Kani 0.69.0 release; set up the matching release separately (https://model-checking.github.io/kani/install-guide.html)",
+      "scope": "not_run",
+      "target": "DanielMellen-University/Silicon",
+      "tool_versions": {
+        "python": "3.12.3",
+        "refutal": "0.1.0"
+      }
+    }
+  ]
+}
