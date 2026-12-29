@@ -28,8 +28,16 @@ def read_kani_source(config: Path, model: KaniModel) -> str:
         raise InputError(f"could not read Kani model: {exc.strerror or type(exc).__name__}") from exc
     if len(data) > MAX_RUST_BYTES:
         raise InputError(f"Kani model exceeds {MAX_RUST_BYTES} bytes")
-    if not data or hashlib.sha256(data).hexdigest() != model.sha256:
+    if not data:
         raise InputError("Kani model is empty or its SHA-256 does not match the reviewed source")
+    if hashlib.sha256(data).hexdigest() != model.sha256:
+        # A Windows checkout may carry CRLF where the reviewed pin is LF.
+        # Exact bytes win first (a raw CRLF pin stays valid); only then
+        # try the LF-normalized form, and return the matched bytes.
+        normalized = data.replace(b"\r\n", b"\n")
+        if hashlib.sha256(normalized).hexdigest() != model.sha256:
+            raise InputError("Kani model is empty or its SHA-256 does not match the reviewed source")
+        data = normalized
     try:
         return data.decode("utf-8", errors="strict")
     except UnicodeDecodeError as exc:
