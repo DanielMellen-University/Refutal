@@ -86,3 +86,9 @@ class RelicFindingsTests(unittest.TestCase):
             hashlib.sha256(model.encode("utf-8")).hexdigest(),
             read_config(CONFIG)[0].cbmc.sha256,
         )
+
+    def test_config_bounds_are_the_reviewed_ones(self) -> None:
+        options = read_config(CONFIG)[0].cbmc.options
+        self.assertEqual(options.unwind, 8)
+        self.assertEqual(options.timeout, 30)
+        self.assertEqual(options.checks, ("overflow", "assertions"))
