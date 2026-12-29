@@ -12,8 +12,8 @@ adapter = "tla"
 [checks.tla]
 spec = "BallotElection.tla"
 config = "Three.cfg"
-spec_sha256 = "8705e97b8cc6632bf800525690628f0778c608a1826be27c2911ff005c4c8e6e"
-config_sha256 = "86cf88b785aa0ad095973f93cf167e3246e9203849fe253dcb4c38989c9471e9"
+spec_sha256 = "1d2e5eea7b178fc7af2f3475c1bfc306ac5bc5a4d81694f1662cac08c266218f"
+config_sha256 = "01346f5916da4b889169aac169df309e006c88cafecb44dc859a56f2874049ae"
 timeout = 60
 
 [[checks]]
@@ -24,8 +24,8 @@ adapter = "tla"
 [checks.tla]
 spec = "BallotElection.tla"
 config = "Five.cfg"
-spec_sha256 = "8705e97b8cc6632bf800525690628f0778c608a1826be27c2911ff005c4c8e6e"
-config_sha256 = "3f315595dc3e879a7b276e3d0d28dfe4c40597a08a8be076e191391b108d011b"
+spec_sha256 = "1d2e5eea7b178fc7af2f3475c1bfc306ac5bc5a4d81694f1662cac08c266218f"
+config_sha256 = "ad6f7a7740521a84ba856e0d3391f849097ca6de1043d2b3e30bba34d390638a"
 timeout = 60
 
 [[checks]]
@@ -36,6 +36,6 @@ adapter = "tla"
 [checks.tla]
 spec = "BallotElection.tla"
 config = "One.cfg"
-spec_sha256 = "8705e97b8cc6632bf800525690628f0778c608a1826be27c2911ff005c4c8e6e"
-config_sha256 = "efbeaad21133e3f51cba8a52dbf8a693ecbad9e8f4e6cbd2e42f62fabb2311d6"
+spec_sha256 = "1d2e5eea7b178fc7af2f3475c1bfc306ac5bc5a4d81694f1662cac08c266218f"
+config_sha256 = "3dcad3085dc788aa7f458840c497549a95e53e9991aa8a7b47cd23667c0c53c3"
 timeout = 60

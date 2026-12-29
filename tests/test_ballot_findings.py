@@ -175,6 +175,13 @@ class BallotModelTests(unittest.TestCase):
         for name in ("OneLeaderPerTerm", "OneVotePerTerm", "LeaderHasMajority",
                      "TermsNeverGoBackwards", "Grant", "BecomeLeader"):
             self.assertIn(name, text)
-        for cfg in ("Three.cfg", "Five.cfg", "One.cfg"):
+        for cfg, profile in (("Three.cfg", "LogEndsThree"),
+                             ("Five.cfg", "LogEndsFive"),
+                             ("One.cfg", "LogEndsOne")):
             config = (SPEC_DIR / cfg).read_text(encoding="utf-8")
             self.assertIn("INVARIANT OneLeaderPerTerm", config)
+            # TLC config files cannot assign tuple literals; LogEnds must
+            # override to a module-defined tuple.
+            self.assertNotIn("<<", config)
+            self.assertIn(f"LogEnds <- {profile}", config)
+            self.assertIn(f"{profile} ==", text)

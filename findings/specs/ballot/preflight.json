@@ -1,10 +1,10 @@
 {
-  "config_sha256": "a33709138fbd141f2f07da1f252bf12d582672440ca4479ac31df0315e4d8211",
+  "config_sha256": "73c4a80ee226a7fc429f4b6eb5707cbc9f99542dc5a0c32d95b9699f51e46fd2",
   "results": [
     {
       "check": "ballot-election-three",
       "counterexample": null,
-      "duration_ms": 0.491,
+      "duration_ms": 0.512,
       "observed_steps": 0,
       "outcome": "skipped",
       "reason": "TLC unavailable: install Java and explicitly configure REFUTAL_TLC_JAR and REFUTAL_TLC_JAR_SHA256",
@@ -18,7 +18,7 @@
     {
       "check": "ballot-election-five",
       "counterexample": null,
-      "duration_ms": 0.46,
+      "duration_ms": 0.741,
       "observed_steps": 0,
       "outcome": "skipped",
       "reason": "TLC unavailable: install Java and explicitly configure REFUTAL_TLC_JAR and REFUTAL_TLC_JAR_SHA256",
@@ -32,7 +32,7 @@
     {
       "check": "ballot-election-one",
       "counterexample": null,
-      "duration_ms": 0.086,
+      "duration_ms": 0.122,
       "observed_steps": 0,
       "outcome": "skipped",
       "reason": "TLC unavailable: install Java and explicitly configure REFUTAL_TLC_JAR and REFUTAL_TLC_JAR_SHA256",

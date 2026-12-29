@@ -14,6 +14,13 @@ ASSUME /\ NodeCount \in 1..5
        /\ MaxTerm \in 1..3
        /\ Len(LogEnds) = NodeCount
 
+(* Profile log ranks. TLC config files cannot assign tuple literals to a
+   constant, so each .cfg overrides LogEnds with one of these definitions,
+   e.g. LogEnds <- LogEndsThree. *)
+LogEndsOne == <<0>>
+LogEndsThree == <<2, 1, 0>>
+LogEndsFive == <<2, 2, 1, 0, 0>>
+
 Nodes == 1..NodeCount
 Terms == 0..MaxTerm
 ElectionTerms == 1..MaxTerm
