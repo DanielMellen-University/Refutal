@@ -42,3 +42,14 @@ class RelicFindingsTests(unittest.TestCase):
             root = Path(directory)
             (root / "integer_model.c").write_bytes(data.replace(b"\n", b"\r\n"))
             self.assertEqual(read_pinned_source(root / "refutal.toml", item.cbmc), data)
+
+    def test_runtime_manifest_pins_nine_runtime_files(self) -> None:
+        manifest = json.loads((SPEC / "runtime.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["target"], "DanielMellen-University/Relic")
+        self.assertEqual(manifest["commit"], "2c82070d294022c2e77a7d35751849166bd7e568")
+        paths = [entry["path"] for entry in manifest["runtime"]]
+        self.assertEqual(len(paths), 9)
+        self.assertEqual(len(set(paths)), 9)
+        for entry in manifest["runtime"]:
+            self.assertTrue(entry["path"].startswith("runtime/c/"))
+            self.assertIsNotNone(re.fullmatch(r"[0-9a-f]{40}", entry["git_blob"]))
