@@ -123,6 +123,17 @@ class BallotModelTests(unittest.TestCase):
         states, _edges = explore_election(3, 2, (0, 0, 0))
         self.assertEqual(states, 813)
 
+    def test_report_and_source_pin_agree(self):
+        import json
+
+        pin = json.loads((SPEC_DIR / "source-pin.json").read_text(encoding="utf-8"))
+        self.assertEqual(pin["commit"], PIN)
+        text = REPORT.read_text(encoding="utf-8")
+        self.assertIn(f"https://github.com/DanielMellen-University/Ballot/tree/{PIN}", text)
+        self.assertIn("read-only inspection", text)
+        self.assertIn("Native verdict: not run.", text)
+        self.assertIn("No property is reported as proved", text)
+
     def test_model_states_the_safety_invariants(self):
         text = (SPEC_DIR / "BallotElection.tla").read_text(encoding="utf-8")
         for name in ("OneLeaderPerTerm", "OneVotePerTerm", "LeaderHasMajority",
