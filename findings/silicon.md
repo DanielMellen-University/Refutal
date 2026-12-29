@@ -28,7 +28,7 @@ The adapter allows at most two Kani models per invocation, so the three checks r
 
 ### Corroboration, not a formal result
 
-Exhaustive Python mirrors of the three models run in CI (`tests/test_silicon_findings.py`): 8 allocation masks, 512 retirement mask/id pairs, and 20 selection mask/current pairs, each checked against independent expected values. These counts describe the mirrors, not a Kani run and not the kernel.
+Exhaustive Python mirrors of the three models run in CI (`tests/test_silicon_findings.py`): 8 allocation masks (plus allocate-retire-allocate reuse), 512 retirement mask/id pairs, and 20 selection mask/current pairs, each checked against independent expected values. These counts describe the mirrors, not a Kani run and not the kernel.
 
 ## Model versus Rust code
 
