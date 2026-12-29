@@ -74,6 +74,26 @@ class SiliconModelTests(unittest.TestCase):
                 self.assertTrue(after & 1)
         self.assertEqual(cases, 512)
 
+    def test_mirror_selection_stays_live(self):
+        cases = 0
+        for live in range(16):
+            if not live & 1:
+                continue
+            for current in range(4):
+                if not live >> current & 1:
+                    continue
+                cases += 1
+                picked = mirror_pick(live, current)
+                self.assertTrue(live >> picked & 1)
+                expected = current
+                for distance in range(3, 0, -1):
+                    candidate = (current + distance) % 4
+                    if live >> candidate & 1:
+                        expected = candidate
+                self.assertEqual(picked, expected)
+                self.assertEqual(picked == current, bin(live).count("1") == 1)
+        self.assertEqual(cases, 20)
+
     def test_adapter_accepts_the_pinned_harnesses(self):
         from refutal.config import read_config
         from refutal.kani_discovery import discover_harnesses
