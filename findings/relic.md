@@ -43,3 +43,18 @@ native-fixture results are separate: an exhaustive check of a standalone
 model would not prove the full runtime, and neither would these examples.
 No counterexample was found, so there is nothing to replay. No bug in
 Relic is claimed by this report.
+
+## What the model does and does not cover
+
+- The model covers the three overflow helpers in isolation. It says
+  nothing about how callers in `rl_ops.c` turn a reported overflow into
+  the Relic `int overflow` error, and nothing about the rest of the
+  runtime: lists, strings, the host interface, graphics, processes, or
+  UDP.
+- Bounds are the configured CBMC unwind of 8 and the authored example
+  tables. Values between the examples are not exercised natively; only
+  a CBMC run would check the helpers symbolically within its bound.
+- The pinned SHA-256 in `refutal.toml` is over the LF form of the model.
+  Reading a model normalizes CRLF line endings before hashing, so a
+  Windows checkout with CRLF endings still matches the reviewed pin
+  instead of failing as if the source had changed.
