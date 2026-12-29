@@ -27,10 +27,10 @@ python -m refutal run --config findings/specs/ballot/refutal.toml --allow-tlc --
 
 ### Corroboration, not a formal result
 
-An exhaustive Python mirror of the model transitions runs in CI (`tests/test_ballot_findings.py`). It explored 231 states and 407 edges for the three-node profile, 813 states with equal log ranks, and 5 states for one node, checking one leader per term, one vote per term, majority, and term monotonicity in every state. The five-node mirror explored 59,659 states and 163,209 edges in the same CI test. These counts describe the mirror, not a TLC run and not the Rust code.
+An exhaustive Python mirror of the model transitions runs in CI (`tests/test_ballot_findings.py`). It explored 1,180 states and 2,330 edges for the three-node profile, 3,534 states with equal log ranks, and 5 states for one node, checking one leader per term, one vote per term, majority, and term monotonicity in every state. The five-node mirror explored 783,305 states and 2,868,555 edges in the same CI test. These counts describe the mirror, not a TLC run and not the Rust code.
 
 ## Model versus Rust code
 
-The model covers campaign, vote granting, majority win, and stepping down when a higher term is observed. It does not cover randomized timeouts, message loss or reordering, persistence and restart, log replication and commit, membership changes, snapshots, or linearizable reads. Log freshness is a fixed rank per node, not a growing log. A green TLC run would prove the bounded model only; it would not prove Ballot.
+The model covers campaign, vote granting, majority win, and advancing to a higher observed term (`ObserveHigherTerm`, mirroring `observe_term` on a request or reply even when the vote is then rejected for a stale log or an earlier vote; delivery is abstracted to observing any peer term, an over-approximation). It does not cover randomized timeouts, message loss or reordering, persistence and restart, log replication and commit, membership changes, snapshots, or linearizable reads. Log freshness is a fixed rank per node, not a growing log. A green TLC run would prove the bounded model only; it would not prove Ballot.
 
 No target bug was observed by these bounded checks. That is not a claim that Ballot is proved or bug-free.

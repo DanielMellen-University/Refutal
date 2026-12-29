@@ -16,84 +16,71 @@ def explore_election(node_count, max_term, log_ends):
     Corroboration only: this is not a TLC run and proves nothing about
     the Rust code. It checks the same invariants over every reachable
     bounded state so a model typo that breaks safety is caught in CI
-    even where no TLC jar is configured.
+    even where no TLC jar is configured. States are packed into ints
+    (peer fields, vote/elected/term masks) so the five-node profile,
+    which grew past 700k states when ObserveHigherTerm was added,
+    stays fast enough for CI.
     """
-    from collections import deque
-
-    majority = node_count // 2 + 1
-    peers0 = tuple((0, "follower", -1, frozenset()) for _ in range(node_count))
-    audit0 = tuple(tuple(frozenset() for _ in range(node_count))
-                   for _ in range(max_term))
-    elected0 = tuple(frozenset() for _ in range(max_term))
-    terms0 = tuple(frozenset({0}) for _ in range(node_count))
-    start = (peers0, audit0, elected0, terms0)
-    seen = {start}
-    queue = deque([start])
-    edges = 0
-
-    def add(state):
-        nonlocal edges
-        edges += 1
-        if state not in seen:
-            seen.add(state)
-            queue.append(state)
-
-    while queue:
-        peers, audit, elected, terms = queue.popleft()
+    majority = node_count//2+1
+    # peer pack: term 2b | role 2b (0 foll,1 cand,2 lead) | vote+1 3b | seen mask 5b  => 12b per peer
+    def pack(term, role, vote, seen):
+        return term | (role<<2) | ((vote+1)<<4) | (seen<<7)
+    peers0 = tuple(pack(0,0,-1,0) for _ in range(node_count))
+    # audit: per term (max_term), per candidate voter mask node_count bits
+    # elected: per term mask; terms: per node mask of terms (max_term+1 bits)
+    start = (peers0, 0, 0, sum(1 << (i*(max_term+1)) for i in range(node_count)))
+    seen={start}; stack=[start]; edges=0
+    abits=node_count; astride=abits*node_count
+    while stack:
+        peers,audit,elected,terms = stack.pop()
+        # invariants
         for t in range(max_term):
-            assert len(elected[t]) <= 1, ("two leaders in one term", t)
+            em=(elected>>(t*node_count)) & ((1<<node_count)-1)
+            assert em & (em-1) == 0
+            combined=0
+            for c in range(node_count):
+                vm=(audit>>(t*astride+c*abits)) & ((1<<node_count)-1)
+                assert combined & vm == 0
+                combined |= vm
+                if em>>c & 1: assert vm.bit_count()>=majority
+        decoded=[(p&3,(p>>2)&3,((p>>4)&7)-1,p>>7) for p in peers]
+        for i,(term,role,vote,votes) in enumerate(decoded):
+            tm=(terms>>(i*(max_term+1))) & ((1<<(max_term+1))-1)
+            assert tm>>term & 1 and tm>>(term+1)==0
+            def add(np_,na,ne,nt):
+                nonlocal edges; edges+=1
+                st=(np_,na,ne,nt)
+                if st not in seen: seen.add(st); stack.append(st)
+            if role!=2 and term+1<=max_term:
+                nxt=term+1; np_=list(peers); np_[i]=pack(nxt,1,i,1<<i)
+                na=audit | (1<<((nxt-1)*astride+i*abits+i))
+                nt=terms | (1<<(i*(max_term+1)+nxt))
+                add(tuple(np_),na,elected,nt)
+            if role==1 and votes.bit_count()>=majority:
+                np_=list(peers); np_[i]=pack(term,2,i,votes)
+                ne=elected | (1<<((term-1)*node_count+i))
+                add(tuple(np_),audit,ne,terms)
+            for observed in {d[0] for d in decoded if d[0]>term}:
+                np_=list(peers); np_[i]=pack(observed,0,-1,0)
+                nt=terms | (1<<(i*(max_term+1)+observed))
+                add(tuple(np_),audit,elected,nt)
+            if role!=1: continue
             for voter in range(node_count):
-                voted = [c for c in range(node_count) if voter in audit[t][c]]
-                assert len(voted) <= 1, ("two votes in one term", t, voter)
-            for leader in elected[t]:
-                assert len(audit[t][leader]) >= majority
-        for i, (term, _role, _vote, _seen) in enumerate(peers):
-            assert term in terms[i]
-            assert all(old <= term for old in terms[i])
-        for i in range(node_count):
-            term, role, _vote, votes = peers[i]
-            if role != "leader" and term + 1 <= max_term:
-                nxt = term + 1
-                new_peers = list(peers)
-                new_peers[i] = (nxt, "candidate", i, frozenset({i}))
-                new_audit = [list(row) for row in audit]
-                new_audit[nxt - 1][i] = new_audit[nxt - 1][i] | {i}
-                new_terms = list(terms)
-                new_terms[i] = new_terms[i] | {nxt}
-                add((tuple(new_peers),
-                     tuple(tuple(row) for row in new_audit),
-                     elected, tuple(new_terms)))
-            if role == "candidate" and len(votes) >= majority:
-                new_peers = list(peers)
-                new_peers[i] = (term, "leader", i, votes)
-                new_elected = list(elected)
-                new_elected[term - 1] = new_elected[term - 1] | {i}
-                add((tuple(new_peers), audit, tuple(new_elected), terms))
-            if role != "candidate":
-                continue
-            for voter in range(node_count):
-                if voter == i:
-                    continue
-                v_term, v_role, v_vote, v_seen = peers[voter]
-                if term < v_term or voter in votes:
-                    continue
-                if not (v_vote == -1 or v_term < term or v_vote == i):
-                    continue
-                if v_role == "leader" and v_term >= term:
-                    continue
-                if log_ends[i] < log_ends[voter]:
-                    continue
-                new_peers = list(peers)
-                new_peers[voter] = (term, "follower", i, v_seen)
-                new_peers[i] = (term, "candidate", i, votes | {voter})
-                new_audit = [list(row) for row in audit]
-                new_audit[term - 1][i] = new_audit[term - 1][i] | {voter}
-                new_terms = list(terms)
-                new_terms[voter] = new_terms[voter] | {term}
-                add((tuple(new_peers),
-                     tuple(tuple(row) for row in new_audit),
-                     elected, tuple(new_terms)))
-    return len(seen), edges
+                if voter==i: continue
+                v_term,v_role,v_vote,v_seen=decoded[voter]
+                if term<v_term or (votes>>voter)&1: continue
+                if not (v_vote==-1 or v_term<term or v_vote==i): continue
+                if v_role==2 and v_term>=term: continue
+                if log_ends[i]<log_ends[voter]: continue
+                np_=list(peers)
+                np_[voter]=pack(term,0,i,v_seen)
+                np_[i]=pack(term,1,i,votes|(1<<voter))
+                na=audit | (1<<((term-1)*astride+i*abits+voter))
+                nt=terms | (1<<(voter*(max_term+1)+term))
+                add(tuple(np_),na,elected,nt)
+    return len(seen),edges
+
+
 
 class BallotModelTests(unittest.TestCase):
     def test_adapter_accepts_the_pinned_standalone_inputs(self):
@@ -116,12 +103,12 @@ class BallotModelTests(unittest.TestCase):
 
     def test_mirror_three_nodes_one_leader_per_term(self):
         states, edges = explore_election(3, 2, (2, 1, 0))
-        self.assertEqual((states, edges), (231, 407))
+        self.assertEqual((states, edges), (1180, 2330))
 
     def test_mirror_single_node_and_equal_logs(self):
         self.assertEqual(explore_election(1, 2, (0,)), (5, 4))
         states, _edges = explore_election(3, 2, (0, 0, 0))
-        self.assertEqual(states, 813)
+        self.assertEqual(states, 3534)
 
     def test_report_and_source_pin_agree(self):
         import json
@@ -168,12 +155,13 @@ class BallotModelTests(unittest.TestCase):
 
     def test_mirror_five_nodes(self):
         states, edges = explore_election(5, 2, (2, 2, 1, 0, 0))
-        self.assertEqual((states, edges), (59659, 163209))
+        self.assertEqual((states, edges), (783305, 2868555))
 
     def test_model_states_the_safety_invariants(self):
         text = (SPEC_DIR / "BallotElection.tla").read_text(encoding="utf-8")
         for name in ("OneLeaderPerTerm", "OneVotePerTerm", "LeaderHasMajority",
-                     "TermsNeverGoBackwards", "Grant", "BecomeLeader"):
+                     "TermsNeverGoBackwards", "Grant", "BecomeLeader",
+                     "ObserveHigherTerm"):
             self.assertIn(name, text)
         for cfg, profile in (("Three.cfg", "LogEndsThree"),
                              ("Five.cfg", "LogEndsFive"),

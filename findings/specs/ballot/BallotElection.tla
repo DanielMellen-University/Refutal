@@ -66,6 +66,21 @@ Grant(v, c) ==
         /\ termAudit' = [termAudit EXCEPT ![v] = @ \cup {t}]
         /\ UNCHANGED elected
 
+ObserveHigherTerm(n) ==
+    (* observe_term in the pinned Rust: a request or reply carrying a
+       higher term advances this node to that term and back to follower
+       with its vote cleared, even when the vote itself is then rejected
+       (stale log, already voted, or leader). Message delivery is
+       abstracted: any peer term may be observed, which over-approximates
+       the reachable states for the safety invariants. *)
+    \E m \in Nodes:
+        /\ peers[m].term > peers[n].term
+        /\ peers' = [peers EXCEPT ![n] = [term |-> peers[m].term,
+                                           role |-> "follower", vote |-> 0,
+                                           seen |-> {}]]
+        /\ termAudit' = [termAudit EXCEPT ![n] = @ \cup {peers[m].term}]
+        /\ UNCHANGED <<voteAudit, elected>>
+
 BecomeLeader(n) ==
     /\ peers[n].role = "candidate"
     /\ Cardinality(peers[n].seen) >= Majority
@@ -74,7 +89,7 @@ BecomeLeader(n) ==
     /\ elected' = [elected EXCEPT ![peers[n].term] = @ \cup {n}]
     /\ UNCHANGED <<voteAudit, termAudit>>
 
-Next == (\E n \in Nodes: Campaign(n) \/ BecomeLeader(n))
+Next == (\E n \in Nodes: Campaign(n) \/ BecomeLeader(n) \/ ObserveHigherTerm(n))
         \/ (\E v, c \in Nodes: Grant(v, c))
         \/ UNCHANGED vars
 
