@@ -117,6 +117,22 @@ class SiliconModelTests(unittest.TestCase):
             self.assertEqual(result["outcome"], "skipped")
             self.assertEqual(result["scope"], "not_run")
 
+    def test_crlf_checkout_of_silicon_model_matches_lf_pin(self):
+        import tempfile
+
+        from refutal.config import read_config
+        from refutal.kani_source import read_kani_source
+
+        config = SPEC_DIR / "refutal.toml"
+        check = read_config(config)[0]
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            data = (SPEC_DIR / check.kani.source).read_bytes().replace(b"\n", b"\r\n")
+            (root / check.kani.source).write_bytes(data)
+            source = read_kani_source(root / "refutal.toml", check.kani)
+            self.assertNotIn("\r\n", source)
+            self.assertEqual(source, (SPEC_DIR / check.kani.source).read_text(encoding="utf-8"))
+
     def test_adapter_accepts_the_pinned_harnesses(self):
         from refutal.config import read_config
         from refutal.kani_discovery import discover_harnesses
