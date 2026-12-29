@@ -22,3 +22,13 @@ python -m refutal run --config findings/specs/silicon/refutal.toml --allow-kani 
 ```
 
 **Native verdict: not run.** Kani and Cargo were not installed in the verification environment, so the adapter returned skipped/not-run for every check. No property is reported as proved, no counterexample was produced, and no Silicon implementation bug was established. The recorded adapter evidence is in [preflight.json](specs/silicon/preflight.json). The JIT and reference interpreter were not run, so no JIT-versus-interpreter equivalence is claimed.
+
+### Corroboration, not a formal result
+
+Exhaustive Python mirrors of the three models run in CI (`tests/test_silicon_findings.py`): 8 allocation masks, 512 retirement mask/id pairs, and 20 selection mask/current pairs, each checked against independent expected values. These counts describe the mirrors, not a Kani run and not the kernel.
+
+## Model versus Rust code
+
+The models project only the live-slot mask arithmetic of `task_create`, `cmd_kill`, and `task_switch`. They do not model guest stacks, context switching, the assembler that emits the kernel, console parsing or output, scheduling timing, page tables, instruction decoding, or the JIT. A green Kani run would prove the bounded standalone models only; it would not prove Silicon.
+
+No target bug was observed by these bounded checks. That is not a claim that Silicon is proved or bug-free.
