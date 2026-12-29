@@ -60,6 +60,20 @@ class SiliconModelTests(unittest.TestCase):
             self.assertLessEqual(bin(after).count("1"), 4)
         self.assertEqual(cases, 8)
 
+    def test_mirror_retirement_protects_console(self):
+        cases = 0
+        for live in range(16):
+            if not live & 1:
+                continue
+            for task_id in range(64):
+                cases += 1
+                retired, after = mirror_retire(live, task_id)
+                slot = (1 << task_id) if 1 <= task_id < 4 else 0
+                self.assertEqual(retired, bool(live & slot))
+                self.assertEqual(after, live & ~slot)
+                self.assertTrue(after & 1)
+        self.assertEqual(cases, 512)
+
     def test_adapter_accepts_the_pinned_harnesses(self):
         from refutal.config import read_config
         from refutal.kani_discovery import discover_harnesses
