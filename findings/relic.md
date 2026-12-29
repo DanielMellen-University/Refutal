@@ -26,3 +26,20 @@ verbatim from `runtime/c/rl_ops.c` at the pinned Relic commit (lines
 19-38); see [RELIC-LICENSE.txt](specs/relic/RELIC-LICENSE.txt). The
 example tables in the model are authored fixtures: ordinary cases, both
 range endpoints, and one step past each endpoint.
+
+## What actually ran
+
+Refutal 0.1.0 on Python 3.12.3 parsed the configuration and listed the
+single `relic-integer-guards` check. Running it with `--allow-cbmc`
+returned `outcome: skipped`, `scope: not_run`, with the reason that the
+`cbmc` tool is missing, so there is no CBMC proof and no counterexample
+from this run. A skip is not a pass.
+
+Separately, the standalone model was compiled natively with GCC 13.3.0
+(`-std=c11 -Wall -Wextra`) and executed; all authored fixture examples
+passed, including the overflow cases asserting the output value is left
+unchanged. That is a native fixture result only. Model-checker and
+native-fixture results are separate: an exhaustive check of a standalone
+model would not prove the full runtime, and neither would these examples.
+No counterexample was found, so there is nothing to replay. No bug in
+Relic is claimed by this report.
