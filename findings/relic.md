@@ -12,3 +12,17 @@ are authored for this report; no program input came from a user, a network,
 or a malformed-input campaign. List and string indexing, parser behaviour
 on malformed input, and compiled-C versus bytecode-VM agreement were not
 modelled in this run.
+
+## Invariants
+
+| Invariant | Adapter and bound | Result on this run |
+| --- | --- | --- |
+| **Addition overflow.** `add_ovf` reports overflow instead of wrapping when the sum leaves the `long long` range, and leaves the output untouched on overflow. | CBMC, unwind 8, 30 second timeout, overflow and assertion checks | **Not run:** CBMC is not installed on this machine. Native fixture examples passed (see below). |
+| **Subtraction overflow.** `sub_ovf` reports overflow instead of wrapping when the difference leaves the `long long` range, and leaves the output untouched on overflow. | CBMC, unwind 8, 30 second timeout, overflow and assertion checks | **Not run:** CBMC is not installed on this machine. Native fixture examples passed (see below). |
+| **Multiplication overflow.** `mul_ovf` reports overflow instead of wrapping, including the `LLONG_MIN * -1` corner, and leaves the output untouched on overflow. | CBMC, unwind 8, 30 second timeout, overflow and assertion checks | **Not run:** CBMC is not installed on this machine. Native fixture examples passed (see below). |
+
+The three helpers in [the model](specs/relic/integer_model.c) are copied
+verbatim from `runtime/c/rl_ops.c` at the pinned Relic commit (lines
+19-38); see [RELIC-LICENSE.txt](specs/relic/RELIC-LICENSE.txt). The
+example tables in the model are authored fixtures: ordinary cases, both
+range endpoints, and one step past each endpoint.
