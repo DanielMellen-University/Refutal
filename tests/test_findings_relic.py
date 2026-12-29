@@ -32,3 +32,13 @@ class RelicFindingsTests(unittest.TestCase):
                 model = item.cbmc
                 self.assertIsNotNone(model)
                 self.assertIn(b"int main(void)", read_pinned_source(CONFIG, model))
+
+    def test_crlf_checkout_still_matches_the_relic_pin(self) -> None:
+        # Windows checkouts may rewrite the model with CRLF endings; the
+        # reviewed pin is over LF bytes, so reading must normalize first.
+        item = read_config(CONFIG)[0]
+        data = read_pinned_source(CONFIG, item.cbmc)
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "integer_model.c").write_bytes(data.replace(b"\n", b"\r\n"))
+            self.assertEqual(read_pinned_source(root / "refutal.toml", item.cbmc), data)
