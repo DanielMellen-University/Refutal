@@ -1,0 +1,5 @@
+*.tla text eol=lf
+*.cfg text eol=lf
+*.c text eol=lf
+*.h text eol=lf
+refutal.toml text eol=lf

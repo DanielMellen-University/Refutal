@@ -1,0 +1,31 @@
+{
+  "repository": "DanielMellen-University/MONOLITH",
+  "commit": "afddc59b96678ae274fe080b8b59c3ef0e975a36",
+  "tree": "7019b76d2d8607171f0371f33ac8c6d6abd437bc",
+  "files": {
+    "src/window/detail/wm_body_05.inc": {
+      "blob": "306c1e50744f46da4f0a4a5e3368b9b56eda1ded",
+      "lines": "331-339,354-420,696-702"
+    },
+    "src/window/detail/wm_body_06.inc": {
+      "blob": "8f724e2e660268a493303ff088075533cd0a5069",
+      "lines": "238-305"
+    },
+    "src/app/TextEditorApp.cpp": {
+      "blob": "4259e66b1bb5b2743539015e212ca7724f643b0f",
+      "lines": "437-448,543-607,652-655,1309-1327"
+    },
+    "src/app/TextEditorApp.hpp": {
+      "blob": "3979059f95713da1bcbb10f17e76f9ac11b64d2b",
+      "lines": "98-100"
+    },
+    "src/window/detail/wm_body_01a.inc": {
+      "blob": "98a7b72a550fc6ebd7fd14499f7c3650d316a103",
+      "lines": "79-85"
+    },
+    "src/window/detail/wm_body_01b.inc": {
+      "blob": "9ef08631ed9f1d6bced47d2dfbd4b1b9c352ac7b",
+      "lines": "68-77"
+    }
+  }
+}
