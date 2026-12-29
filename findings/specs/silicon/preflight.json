@@ -1,5 +1,5 @@
 {
-  "config_sha256": "cc68a8b17cfa966b3367c1bf4c98fb2406cbf09e23725729220d1d3b44529bcf",
+  "config_sha256": "4d32065c17a95035e93e961cb4c8750fefa9a05053c56acdf30e3a564d9de0a7",
   "results": [
     {
       "check": "silicon-task-allocation",

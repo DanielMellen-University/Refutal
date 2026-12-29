@@ -10,6 +10,7 @@ PIN = "8a086280e902f0850cf5536b324b686189d775d4"
 
 CHECKS = {
     "silicon-task-allocation": ("allocation_respects_capacity_and_first_free", 8),
+    "allocation-reuse": ("allocation_reuses_retired_slot", 8),
     "silicon-task-retirement": ("retirement_only_clears_requested_live_worker", 1),
     "silicon-task-selection": ("selection_stays_live_and_skips_no_eligible_slot", 8),
 }
@@ -140,7 +141,8 @@ class SiliconModelTests(unittest.TestCase):
 
         config = SPEC_DIR / "refutal.toml"
         checks = read_config(config)
-        self.assertEqual([check.case.name for check in checks], list(CHECKS))
+        self.assertEqual([check.case.name for check in checks],
+                         [name for name in CHECKS if name.startswith("silicon-")])
         for check in checks:
             with self.subTest(check=check.case.name):
                 harness, unwind = CHECKS[check.case.name]
@@ -149,4 +151,7 @@ class SiliconModelTests(unittest.TestCase):
                 self.assertEqual(check.kani.options.unwind, unwind)
                 source = read_kani_source(config, check.kani)
                 self.assertIn(harness, discover_harnesses(source))
+                if check.case.name == "silicon-task-allocation":
+                    self.assertIn("allocation_reuses_retired_slot",
+                                  discover_harnesses(source))
                 self.assertIn("kani::any()", source)

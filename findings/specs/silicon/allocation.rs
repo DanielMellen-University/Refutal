@@ -40,3 +40,22 @@ fn allocation_respects_capacity_and_first_free() {
     assert_eq!(after & 1, 1);
     assert!(after.count_ones() <= u32::from(SLOT_LIMIT));
 }
+
+#[cfg(kani)]
+#[kani::proof]
+fn allocation_reuses_retired_slot() {
+    let live: u8 = kani::any();
+    kani::assume(live < (1 << SLOT_LIMIT) && live & 1 == 1);
+    let (first, after_first) = allocate(live);
+    if let Some(id) = first {
+        let retired = after_first & !(1 << id);
+        let (second, after_second) = allocate(retired);
+        // The freed slot is the first vacancy again only when no lower
+        // worker slot was already free; either way capacity holds and
+        // the console slot stays live.
+        assert!(second.is_some());
+        assert_eq!(after_second & 1, 1);
+        assert!(after_second.count_ones() <= u32::from(SLOT_LIMIT));
+        assert_eq!(after_second.count_ones(), retired.count_ones() + 1);
+    }
+}
