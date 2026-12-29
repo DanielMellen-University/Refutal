@@ -35,7 +35,8 @@ class RelicFindingsTests(unittest.TestCase):
 
     def test_crlf_checkout_still_matches_the_relic_pin(self) -> None:
         # Windows checkouts may rewrite the model with CRLF endings; the
-        # reviewed pin is over LF bytes, so reading must normalize first.
+        # reviewed pin is over LF bytes, so the normalized fallback in
+        # read_pinned_source must still match it.
         item = read_config(CONFIG)[0]
         data = read_pinned_source(CONFIG, item.cbmc)
         with TemporaryDirectory() as directory:
@@ -61,7 +62,8 @@ class RelicFindingsTests(unittest.TestCase):
         with TemporaryDirectory() as directory:
             exe = Path(directory) / "relic_model"
             build = subprocess.run(
-                [compiler, "-std=c11", "-Wall", "-Wextra", "-o", str(exe),
+                [compiler, "-std=c11", "-Wall", "-Wextra",
+                 "-DREFUTAL_NATIVE_FIXTURE=1", "-o", str(exe),
                  str(SPEC / "integer_model.c")],
                 capture_output=True, text=True, timeout=60,
             )
@@ -92,3 +94,4 @@ class RelicFindingsTests(unittest.TestCase):
         self.assertEqual(options.unwind, 8)
         self.assertEqual(options.timeout, 30)
         self.assertEqual(options.checks, ("overflow", "assertions"))
+
