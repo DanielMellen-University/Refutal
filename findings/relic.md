@@ -24,8 +24,15 @@ modelled in this run.
 The three helpers in [the model](specs/relic/integer_model.c) are copied
 verbatim from `runtime/c/rl_ops.c` at the pinned Relic commit (lines
 19-38); see [RELIC-LICENSE.txt](specs/relic/RELIC-LICENSE.txt). The
-example tables in the model are authored fixtures: ordinary cases, both
-range endpoints, and one step past each endpoint.
+model's default entry point is a symbolic CBMC harness: each helper is
+called with nondeterministic `long long` operands and checked against
+an independent overflow predicate (sign of the unsigned wraparound
+result for addition and subtraction, operand magnitudes against the
+result limit for multiplication), asserting that overflow is reported
+with the output untouched and that in-range results are exact. The
+authored example tables (ordinary cases, both range endpoints, one
+step past each endpoint) exist only behind
+`-DREFUTAL_NATIVE_FIXTURE=1`, for the native fixture build.
 
 ## What actually ran
 
@@ -36,9 +43,10 @@ returned `outcome: skipped`, `scope: not_run`, with the reason that the
 from this run. A skip is not a pass.
 
 Separately, the standalone model was compiled natively with GCC 13.3.0
-(`-std=c11 -Wall -Wextra`) and executed; all authored fixture examples
-passed, including the overflow cases asserting the output value is left
-unchanged. That is a native fixture result only. Model-checker and
+(`-std=c11 -Wall -Wextra -DREFUTAL_NATIVE_FIXTURE=1`) and executed;
+all authored fixture examples passed, including the overflow cases
+asserting the output value is left unchanged and that the independent
+predicates agree with the tables. That is a native fixture result only. Model-checker and
 native-fixture results are separate: an exhaustive check of a standalone
 model would not prove the full runtime, and neither would these examples.
 No counterexample was found, so there is nothing to replay. No bug in
@@ -51,13 +59,17 @@ Relic is claimed by this report.
   the Relic `int overflow` error, and nothing about the rest of the
   runtime: lists, strings, the host interface, graphics, processes, or
   UDP.
-- Bounds are the configured CBMC unwind of 8 and the authored example
-  tables. Values between the examples are not exercised natively; only
-  a CBMC run would check the helpers symbolically within its bound.
+- The symbolic harness has no loops, so a CBMC run would cover every
+  operand pair subject to the configured 30 second timeout; the
+  configured unwind of 8 has nothing to unwind. That run has not
+  happened: CBMC is not installed here, so there is no proof, only the
+  native fixture examples. Values between the examples are not
+  exercised natively.
 - The pinned SHA-256 in `refutal.toml` is over the LF form of the model.
-  Reading a model normalizes CRLF line endings before hashing, so a
-  Windows checkout with CRLF endings still matches the reviewed pin
-  instead of failing as if the source had changed.
+  Reading a model accepts exact-byte pin matches first, then falls back
+  to CRLF-normalized bytes, so a Windows checkout with CRLF endings
+  still matches the LF pin instead of failing as if the source had
+  changed, and a pin recorded over CRLF bytes stays valid.
 
 ## Reproduce
 
