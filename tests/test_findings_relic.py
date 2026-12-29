@@ -6,7 +6,8 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, mkdtemp
+import time
 import unittest
 
 from refutal.cbmc_source import read_pinned_source
@@ -16,6 +17,56 @@ ROOT = Path(__file__).resolve().parents[1]
 SPEC = ROOT / "findings" / "specs" / "relic"
 CONFIG = SPEC / "refutal.toml"
 REPORT = ROOT / "findings" / "relic.md"
+
+
+
+def remove_tree_with_retry(path, attempts=10, delay=0.2, rmtree=shutil.rmtree, sleep=time.sleep):
+    """Remove a temp tree, retrying briefly on transient locks.
+
+    On Windows a just-executed binary can stay locked for a moment
+    (antivirus scan, indexer, lingering compiler child), so the first
+    rmtree can fail with WinError 145 (directory not empty) even though
+    every process the test started has exited. Retry for a bounded
+    window, then let the last error surface: a tree that still cannot
+    be removed after the retries is a real failure, not hidden.
+    """
+    for attempt in range(attempts):
+        try:
+            rmtree(path)
+            return
+        except OSError:
+            if attempt == attempts - 1:
+                raise
+            sleep(delay)
+
+
+class RemoveTreeWithRetryTests(unittest.TestCase):
+
+    def test_transient_lock_is_retried_until_removal_succeeds(self) -> None:
+        calls = []
+
+        def flaky_rmtree(path):
+            calls.append(path)
+            if len(calls) < 3:
+                raise OSError(145, "The directory is not empty")
+
+        remove_tree_with_retry(
+            "unused", attempts=5, delay=0, rmtree=flaky_rmtree, sleep=lambda _: None
+        )
+        self.assertEqual(len(calls), 3)
+
+    def test_persistent_lock_still_raises_after_retries(self) -> None:
+        calls = []
+
+        def locked_rmtree(path):
+            calls.append(path)
+            raise OSError(145, "The directory is not empty")
+
+        with self.assertRaises(OSError):
+            remove_tree_with_retry(
+                "unused", attempts=3, delay=0, rmtree=locked_rmtree, sleep=lambda _: None
+            )
+        self.assertEqual(len(calls), 3)
 
 
 class RelicFindingsTests(unittest.TestCase):
@@ -59,7 +110,11 @@ class RelicFindingsTests(unittest.TestCase):
         compiler = shutil.which("cc") or shutil.which("gcc")
         if compiler is None:
             self.skipTest("no C compiler on PATH")
-        with TemporaryDirectory() as directory:
+        # Not TemporaryDirectory: on Windows the just-run binary can be
+        # briefly locked after exit, and a single-shot cleanup then fails
+        # with WinError 145. remove_tree_with_retry bounds that window.
+        directory = mkdtemp()
+        try:
             exe = Path(directory) / "relic_model"
             build = subprocess.run(
                 [compiler, "-std=c11", "-Wall", "-Wextra",
@@ -70,6 +125,8 @@ class RelicFindingsTests(unittest.TestCase):
             self.assertEqual(build.returncode, 0, build.stderr)
             run = subprocess.run([str(exe)], capture_output=True, text=True, timeout=60)
             self.assertEqual(run.returncode, 0, run.stderr)
+        finally:
+            remove_tree_with_retry(directory)
 
     def test_report_names_target_scope_and_manifest(self) -> None:
         report = REPORT.read_text(encoding="utf-8")
