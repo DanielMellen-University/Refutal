@@ -1,0 +1,2 @@
+# Kani pins hash raw bytes, so Windows checkouts must preserve LF.
+*.rs text eol=lf

@@ -1,0 +1,27 @@
+version = 1
+
+[[targets]]
+name = "bedrock-models"
+repo = "DanielMellen-University/Bedrock"
+
+[[checks]]
+name = "bedrock-wal"
+target = "bedrock-models"
+adapter = "kani"
+
+[checks.kani]
+source = "wal.rs"
+sha256 = "ae49279c93fa0604b1e5f4566f639dbcfa707fa0f92567d4a704dd9e52a76694"
+unwind = 8
+timeout = 90
+
+[[checks]]
+name = "bedrock-mvcc"
+target = "bedrock-models"
+adapter = "kani"
+
+[checks.kani]
+source = "mvcc.rs"
+sha256 = "d63db3d99a786edd661067aead6062a19d2732687df65a5837440d37d02bc13a"
+unwind = 8
+timeout = 90
