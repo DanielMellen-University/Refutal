@@ -118,6 +118,11 @@ class BallotModelTests(unittest.TestCase):
         states, edges = explore_election(3, 2, (2, 1, 0))
         self.assertEqual((states, edges), (231, 407))
 
+    def test_mirror_single_node_and_equal_logs(self):
+        self.assertEqual(explore_election(1, 2, (0,)), (5, 4))
+        states, _edges = explore_election(3, 2, (0, 0, 0))
+        self.assertEqual(states, 813)
+
     def test_model_states_the_safety_invariants(self):
         text = (SPEC_DIR / "BallotElection.tla").read_text(encoding="utf-8")
         for name in ("OneLeaderPerTerm", "OneVotePerTerm", "LeaderHasMajority",
