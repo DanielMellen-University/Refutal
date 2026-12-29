@@ -95,3 +95,13 @@ class RelicFindingsTests(unittest.TestCase):
         self.assertEqual(options.timeout, 30)
         self.assertEqual(options.checks, ("overflow", "assertions"))
 
+    def test_model_default_entry_is_a_symbolic_cbmc_harness(self) -> None:
+        # The default main is what CBMC runs: nondeterministic operands
+        # against independent predicates, not the fixture tables. The
+        # tables exist only behind the native-fixture define.
+        model = (SPEC / "integer_model.c").read_text(encoding="utf-8")
+        self.assertIn("long long nondet_long_long(void);", model)
+        self.assertIn("__CPROVER_assert", model)
+        for predicate in ("add_overflows", "sub_overflows", "mul_overflows"):
+            self.assertIn(f"static int {predicate}(", model)
+        self.assertIn("#ifdef REFUTAL_NATIVE_FIXTURE", model)
