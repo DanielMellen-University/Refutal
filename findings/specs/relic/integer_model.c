@@ -36,25 +36,33 @@ static int mul_ovf(long long x, long long y, long long *r) {
 }
 
 /*
- * Independent overflow predicates. Addition and subtraction use the
- * sign of the unsigned wraparound result; multiplication compares
- * operand magnitudes against the result limit for the result sign.
- * None of them restates the corresponding helper's comparisons.
+ * Independent overflow predicates. All three compare operand
+ * magnitudes against the result limit for the result sign, in
+ * unsigned arithmetic that never wraps: every subtraction below is
+ * limit minus a magnitude no larger than the limit, so the
+ * configured unsigned-overflow check has nothing to flag in the
+ * predicates themselves. None of them restates the corresponding
+ * helper's comparisons.
  */
-static int sign_of(unsigned long long bits) {
-    return bits > (unsigned long long)LLONG_MAX;
-}
-static int add_overflows(long long x, long long y) {
-    unsigned long long sum = (unsigned long long)x + (unsigned long long)y;
-    return (x < 0) == (y < 0) && sign_of(sum) != (x < 0);
-}
-static int sub_overflows(long long x, long long y) {
-    unsigned long long diff = (unsigned long long)x - (unsigned long long)y;
-    return (x < 0) != (y < 0) && sign_of(diff) != (x < 0);
-}
 static unsigned long long magnitude(long long v) {
     return v < 0 ? (unsigned long long)(-(v + 1)) + 1u
                  : (unsigned long long)v;
+}
+static unsigned long long result_limit(int negative) {
+    return (unsigned long long)LLONG_MAX + (negative ? 1u : 0u);
+}
+static int magnitudes_exceed(unsigned long long ax, unsigned long long ay,
+                             unsigned long long limit) {
+    if (ay > limit) return 1;
+    return ax > limit - ay;
+}
+static int add_overflows(long long x, long long y) {
+    if ((x < 0) != (y < 0)) return 0;
+    return magnitudes_exceed(magnitude(x), magnitude(y), result_limit(x < 0));
+}
+static int sub_overflows(long long x, long long y) {
+    if ((x < 0) == (y < 0)) return 0;
+    return magnitudes_exceed(magnitude(x), magnitude(y), result_limit(x < 0));
 }
 static int mul_overflows(long long x, long long y) {
     unsigned long long limit = (unsigned long long)LLONG_MAX
@@ -90,6 +98,7 @@ static void check_examples(
 int main(void) {
     static const struct example addition[] = {
         { 4, -9, -5, 0 },
+        { -1, -1, -2, 0 },
         { LLONG_MAX, 0, LLONG_MAX, 0 },
         { LLONG_MIN, 0, LLONG_MIN, 0 },
         { LLONG_MAX, 1, 0, 1 },
@@ -97,6 +106,8 @@ int main(void) {
     };
     static const struct example subtraction[] = {
         { 4, -9, 13, 0 },
+        { 0, 1, -1, 0 },
+        { 0, LLONG_MIN, 0, 1 },
         { LLONG_MIN, LLONG_MIN, 0, 0 },
         { LLONG_MAX, LLONG_MAX, 0, 0 },
         { LLONG_MIN, 1, 0, 1 },
