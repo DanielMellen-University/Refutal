@@ -146,6 +146,23 @@ class BallotModelTests(unittest.TestCase):
             self.assertEqual(result["outcome"], "skipped")
             self.assertEqual(result["scope"], "not_run")
 
+    def test_crlf_checkout_of_ballot_spec_matches_lf_pin(self):
+        import tempfile
+
+        from refutal.config import read_config
+        from refutal.tlc_source import read_tlc_source
+
+        config = SPEC_DIR / "refutal.toml"
+        check = read_config(config)[0]
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in (check.tla.spec, check.tla.config):
+                data = (SPEC_DIR / name).read_bytes().replace(b"\n", b"\r\n")
+                (root / name).write_bytes(data)
+            source = read_tlc_source(root, check.tla)
+            self.assertNotIn(b"\r\n", source.spec)
+            self.assertEqual(source.spec, (SPEC_DIR / check.tla.spec).read_bytes())
+
     def test_model_states_the_safety_invariants(self):
         text = (SPEC_DIR / "BallotElection.tla").read_text(encoding="utf-8")
         for name in ("OneLeaderPerTerm", "OneVotePerTerm", "LeaderHasMajority",
