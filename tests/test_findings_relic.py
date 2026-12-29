@@ -53,3 +53,18 @@ class RelicFindingsTests(unittest.TestCase):
         for entry in manifest["runtime"]:
             self.assertTrue(entry["path"].startswith("runtime/c/"))
             self.assertIsNotNone(re.fullmatch(r"[0-9a-f]{40}", entry["git_blob"]))
+
+    def test_model_compiles_and_fixture_examples_pass_natively(self) -> None:
+        compiler = shutil.which("cc") or shutil.which("gcc")
+        if compiler is None:
+            self.skipTest("no C compiler on PATH")
+        with TemporaryDirectory() as directory:
+            exe = Path(directory) / "relic_model"
+            build = subprocess.run(
+                [compiler, "-std=c11", "-Wall", "-Wextra", "-o", str(exe),
+                 str(SPEC / "integer_model.c")],
+                capture_output=True, text=True, timeout=60,
+            )
+            self.assertEqual(build.returncode, 0, build.stderr)
+            run = subprocess.run([str(exe)], capture_output=True, text=True, timeout=60)
+            self.assertEqual(run.returncode, 0, run.stderr)
