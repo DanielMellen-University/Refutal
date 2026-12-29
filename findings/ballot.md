@@ -24,3 +24,13 @@ python -m refutal run --config findings/specs/ballot/refutal.toml --allow-tlc --
 ```
 
 **Native verdict: not run.** No trusted TLC jar was installed or configured in the verification environment (no Java, no `REFUTAL_TLC_JAR` pin), so the adapter returned skipped/not-run for every check. No property is reported as proved, no counterexample was produced, and no Ballot implementation bug was established. The recorded adapter evidence is in [preflight.json](specs/ballot/preflight.json).
+
+### Corroboration, not a formal result
+
+An exhaustive Python mirror of the model transitions runs in CI (`tests/test_ballot_findings.py`). It explored 231 states and 407 edges for the three-node profile, 813 states with equal log ranks, and 5 states for one node, checking one leader per term, one vote per term, majority, and term monotonicity in every state. A local five-node mirror run explored 59,659 states. These counts describe the mirror, not a TLC run and not the Rust code.
+
+## Model versus Rust code
+
+The model covers campaign, vote granting, majority win, and stepping down when a higher term is observed. It does not cover randomized timeouts, message loss or reordering, persistence and restart, log replication and commit, membership changes, snapshots, or linearizable reads. Log freshness is a fixed rank per node, not a growing log. A green TLC run would prove the bounded model only; it would not prove Ballot.
+
+No target bug was observed by these bounded checks. That is not a claim that Ballot is proved or bug-free.
