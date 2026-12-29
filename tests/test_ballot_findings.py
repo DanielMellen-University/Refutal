@@ -163,6 +163,10 @@ class BallotModelTests(unittest.TestCase):
             self.assertNotIn(b"\r\n", source.spec)
             self.assertEqual(source.spec, (SPEC_DIR / check.tla.spec).read_bytes())
 
+    def test_mirror_five_nodes(self):
+        states, edges = explore_election(5, 2, (2, 2, 1, 0, 0))
+        self.assertEqual((states, edges), (59659, 163209))
+
     def test_model_states_the_safety_invariants(self):
         text = (SPEC_DIR / "BallotElection.tla").read_text(encoding="utf-8")
         for name in ("OneLeaderPerTerm", "OneVotePerTerm", "LeaderHasMajority",
