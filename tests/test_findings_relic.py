@@ -162,3 +162,18 @@ class RelicFindingsTests(unittest.TestCase):
         for predicate in ("add_overflows", "sub_overflows", "mul_overflows"):
             self.assertIn(f"static int {predicate}(", model)
         self.assertIn("#ifdef REFUTAL_NATIVE_FIXTURE", model)
+
+    def test_overflow_predicates_do_not_wrap_unsigned(self) -> None:
+        # The configured CBMC checks include unsigned overflow, so the
+        # reference predicates must not wrap unsigned arithmetic on
+        # valid inputs such as add(-1, -1) or sub(0, 1). They compare
+        # magnitudes against the result limit instead, and those two
+        # cases are native fixtures.
+        model = (SPEC / "integer_model.c").read_text(encoding="utf-8")
+        self.assertNotIn("(unsigned long long)x + (unsigned long long)y", model)
+        self.assertNotIn("(unsigned long long)x - (unsigned long long)y", model)
+        self.assertIn("magnitudes_exceed", model)
+        self.assertIn("{ -1, -1, -2, 0 }", model)
+        self.assertIn("{ 0, 1, -1, 0 }", model)
+        report = REPORT.read_text(encoding="utf-8")
+        self.assertNotIn("unsigned wraparound", report)
