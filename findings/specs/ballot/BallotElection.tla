@@ -59,7 +59,15 @@ Grant(v, c) ==
         /\ termAudit' = [termAudit EXCEPT ![v] = @ \cup {t}]
         /\ UNCHANGED elected
 
-Next == (\E n \in Nodes: Campaign(n))
+BecomeLeader(n) ==
+    /\ peers[n].role = "candidate"
+    /\ Cardinality(peers[n].seen) >= Majority
+    /\ peers' = [peers EXCEPT ![n] = [term |-> peers[n].term, role |-> "leader",
+                                       vote |-> n, seen |-> peers[n].seen]]
+    /\ elected' = [elected EXCEPT ![peers[n].term] = @ \cup {n}]
+    /\ UNCHANGED <<voteAudit, termAudit>>
+
+Next == (\E n \in Nodes: Campaign(n) \/ BecomeLeader(n))
         \/ (\E v, c \in Nodes: Grant(v, c))
         \/ UNCHANGED vars
 
@@ -71,4 +79,20 @@ TypeOK ==
     /\ voteAudit \in [ElectionTerms -> [Nodes -> SUBSET Nodes]]
     /\ termAudit \in [Nodes -> SUBSET Terms]
     /\ elected \in [ElectionTerms -> SUBSET Nodes]
+
+OneLeaderPerTerm ==
+    \A t \in ElectionTerms: Cardinality(elected[t]) <= 1
+
+OneVotePerTerm ==
+    \A t \in ElectionTerms, v \in Nodes, a, b \in Nodes:
+        v \in voteAudit[t][a] /\ v \in voteAudit[t][b] => a = b
+
+LeaderHasMajority ==
+    \A t \in ElectionTerms, n \in Nodes:
+        n \in elected[t] => Cardinality(voteAudit[t][n]) >= Majority
+
+TermsNeverGoBackwards ==
+    \A n \in Nodes:
+        /\ peers[n].term \in termAudit[n]
+        /\ \A t \in termAudit[n]: t <= peers[n].term
 =============================================================================
