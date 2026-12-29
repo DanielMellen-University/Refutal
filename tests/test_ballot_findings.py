@@ -134,6 +134,18 @@ class BallotModelTests(unittest.TestCase):
         self.assertIn("Native verdict: not run.", text)
         self.assertIn("No property is reported as proved", text)
 
+    def test_preflight_evidence_is_not_run(self):
+        import hashlib
+        import json
+
+        evidence = json.loads((SPEC_DIR / "preflight.json").read_text(encoding="utf-8"))
+        config = (SPEC_DIR / "refutal.toml").read_bytes()
+        self.assertEqual(evidence["config_sha256"], hashlib.sha256(config).hexdigest())
+        self.assertTrue(evidence["results"])
+        for result in evidence["results"]:
+            self.assertEqual(result["outcome"], "skipped")
+            self.assertEqual(result["scope"], "not_run")
+
     def test_model_states_the_safety_invariants(self):
         text = (SPEC_DIR / "BallotElection.tla").read_text(encoding="utf-8")
         for name in ("OneLeaderPerTerm", "OneVotePerTerm", "LeaderHasMajority",
