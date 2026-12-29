@@ -68,3 +68,10 @@ class RelicFindingsTests(unittest.TestCase):
             self.assertEqual(build.returncode, 0, build.stderr)
             run = subprocess.run([str(exe)], capture_output=True, text=True, timeout=60)
             self.assertEqual(run.returncode, 0, run.stderr)
+
+    def test_report_names_target_scope_and_manifest(self) -> None:
+        report = REPORT.read_text(encoding="utf-8")
+        self.assertIn("2c82070d294022c2e77a7d35751849166bd7e568", report)
+        self.assertIn("specs/relic/runtime.json", report)
+        self.assertIn("would not prove the full runtime", report)
+        self.assertIn("not run", report.lower())
