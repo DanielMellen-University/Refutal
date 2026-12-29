@@ -15,7 +15,51 @@ CHECKS = {
 }
 
 
+
+# Exhaustive Python mirrors of the three Rust models. Corroboration
+# only: not a Kani run, and no claim about the Silicon kernel binary.
+# Slot 0 is the protected console task; workers are slots 1 to 3.
+
+def mirror_allocate(live):
+    for task_id in range(1, 4):
+        if not live >> task_id & 1:
+            return task_id, live | (1 << task_id)
+    return None, live
+
+
+def mirror_retire(live, task_id):
+    if task_id == 0 or task_id >= 4 or not live >> task_id & 1:
+        return False, live
+    return True, live & ~(1 << task_id)
+
+
+def mirror_pick(live, current):
+    candidate = current
+    while True:
+        candidate = (candidate + 1) % 4
+        if candidate == current or live >> candidate & 1:
+            return candidate
+
 class SiliconModelTests(unittest.TestCase):
+    def test_mirror_allocation_capacity_and_first_free(self):
+        cases = 0
+        for live in range(16):
+            if not live & 1:
+                continue
+            cases += 1
+            chosen, after = mirror_allocate(live)
+            vacancies = ~live & 0b1110
+            if chosen is None:
+                self.assertEqual(vacancies, 0)
+                self.assertEqual(after, live)
+            else:
+                self.assertIn(chosen, range(1, 4))
+                self.assertEqual(chosen, (vacancies & -vacancies).bit_length() - 1)
+                self.assertEqual(after ^ live, 1 << chosen)
+            self.assertTrue(after & 1)
+            self.assertLessEqual(bin(after).count("1"), 4)
+        self.assertEqual(cases, 8)
+
     def test_adapter_accepts_the_pinned_harnesses(self):
         from refutal.config import read_config
         from refutal.kani_discovery import discover_harnesses
