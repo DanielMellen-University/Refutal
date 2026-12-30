@@ -28,3 +28,8 @@ class FindingsOverviewTests(unittest.TestCase):
         self.assertIn("| [Relic](relic.md) | RF-011 |", text)
         self.assertIn("Not run:", text)
         self.assertIn("2c82070d294022c2e77a7d35751849166bd7e568", report("relic.md"))
+    def test_bedrock_row_matches_report(self):
+        text = overview()
+        self.assertIn("| [Bedrock](bedrock.md) | RF-012 |", text)
+        self.assertIn("Not run:", text)
+        self.assertIn("68ad13f013b13287445feeca0f646e5458863cee", report("bedrock.md"))

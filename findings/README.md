@@ -9,6 +9,7 @@ per-target reports, which stay the source of truth for their own run.
 | Target | Ticket | Invariants checked | Adapter | Result | Report |
 | --- | --- | --- | --- | --- | --- |
 | [Relic](relic.md) | RF-011 | Integer overflow guards: `add_ovf`, `sub_ovf`, and `mul_ovf` report overflow instead of wrapping and leave the output untouched | CBMC, unwind 8, 30 second timeout | Not run: CBMC not installed; native fixture examples passed | [relic.md](relic.md) |
+| [Bedrock](bedrock.md) | RF-012 | WAL recovery redo/undo ordering and MVCC page selection with snapshot retention | Kani 0.69.0, unwind 8, 90 seconds per harness | Not run: matching preinstalled Linux Kani absent; repo adapter skipped without Cargo/rustc | [bedrock.md](bedrock.md) |
 
 ## Summary
 
