@@ -39,3 +39,5 @@ python -m refutal repo check bedrock --workspace "$BEDROCK_EXPORT" \
 ```
 
 The shown source pin is for the unchanged Git archive recorded here. If the export differs, inspect it before considering a new pin. A successful native test run is evidence for the existing Bedrock tests, not proof of the standalone model.
+
+Part of the [findings overview](README.md) across all five targets.

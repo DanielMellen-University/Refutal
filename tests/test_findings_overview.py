@@ -101,3 +101,5 @@ class FindingsOverviewTests(unittest.TestCase):
         self.assertIn("claims no proof and no target bug", readme)
     def test_relic_report_links_back_to_overview(self):
         self.assertIn("[findings overview](README.md)", report("relic.md"))
+    def test_bedrock_report_links_back_to_overview(self):
+        self.assertIn("[findings overview](README.md)", report("bedrock.md"))
