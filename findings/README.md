@@ -47,3 +47,17 @@ per-target reports. No target is claimed proved or bug-free.
 | Silicon | Kani and Cargo not installed in the verification environment |
 | Ballot | No Java, no `REFUTAL_TLC_JAR` pin, no trusted TLC jar installed or configured |
 | MONOLITH | No trusted TLC jar and SHA-256 pin configured; CBMC not on PATH and not accepted for MONOLITH C++ in this revision |
+
+## Corroboration counts
+
+Counts below describe mirrors and fixtures, copied exactly from the
+per-target reports. They are not checker runs.
+
+- Relic: the standalone model compiled natively with GCC 13.3.0 and all
+  authored fixture examples passed, including overflow cases asserting the
+  output is left unchanged. Values between the examples were not exercised
+  natively.
+- Bedrock: no mirror count is claimed. Refutal 0.1.0 on Python 3.12.16
+  parsed the configuration and both check groups returned
+  `scope: not_run`; the repo adapter preflight pinned 61 files and
+  965,491 bytes and skipped without build or test stages.

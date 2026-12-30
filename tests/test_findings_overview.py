@@ -61,3 +61,9 @@ class FindingsOverviewTests(unittest.TestCase):
         self.assertIn("REFUTAL_TLC_JAR", text)
         self.assertIn("SHA-256 pin configured", text)
         self.assertIn("CBMC is not installed", report("relic.md"))
+    def test_relic_bedrock_corroboration_numbers(self):
+        text = overview()
+        for num in ["GCC 13.3.0", "Python 3.12.16", "61 files", "965,491"]:
+            self.assertIn(num, text)
+        self.assertIn("965,491", report("bedrock.md"))
+        self.assertIn("GCC 13.3.0", report("relic.md"))
