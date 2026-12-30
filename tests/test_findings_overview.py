@@ -113,3 +113,15 @@ class FindingsOverviewTests(unittest.TestCase):
         backlog = (ROOT / "BACKLOG.md").read_text(encoding="utf-8")
         self.assertIn("**RF-016**", backlog)
         self.assertIn("(done, #18)", backlog)
+    def test_monolith_c_fixture_not_claimed_in_ci(self):
+        text = overview()
+        self.assertIn("Python mirrors in CI", text)
+        self.assertIn("standalone C fixture passed 23 assertions separately", text)
+        self.assertIn("not in CI", text)
+        self.assertNotIn("mirrors and C fixture in CI", text)
+    def test_monolith_non_minimized_survivor_explicit(self):
+        self.assertIn("topmost non-minimized survivor handoff", overview())
+    def test_silicon_live_current_precondition_explicit(self):
+        text = overview()
+        self.assertIn("live-current precondition: current slot must be live", text)
+        self.assertIn("live-current precondition", report("silicon.md"))
