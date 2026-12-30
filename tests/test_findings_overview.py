@@ -99,3 +99,5 @@ class FindingsOverviewTests(unittest.TestCase):
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("[findings/README.md](findings/README.md)", readme)
         self.assertIn("claims no proof and no target bug", readme)
+    def test_relic_report_links_back_to_overview(self):
+        self.assertIn("[findings overview](README.md)", report("relic.md"))

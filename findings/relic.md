@@ -88,3 +88,5 @@ Inspect the JSON outcome, scope, and reason; a timeout, missing
 dependency, or inadequate bound is not evidence of correctness. The
 native fixture check also runs in CI as
 `tests/test_findings_relic.py` when a C compiler is available.
+
+Part of the [findings overview](README.md) across all five targets.
