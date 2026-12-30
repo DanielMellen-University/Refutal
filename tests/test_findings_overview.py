@@ -95,3 +95,7 @@ class FindingsOverviewTests(unittest.TestCase):
         for slug in ["relic", "bedrock", "silicon", "ballot", "monolith"]:
             self.assertIn(f"specs/{slug}/refutal.toml", text)
             self.assertTrue((ROOT / "findings" / "specs" / slug / "refutal.toml").exists())
+    def test_readme_links_overview(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        self.assertIn("[findings/README.md](findings/README.md)", readme)
+        self.assertIn("claims no proof and no target bug", readme)
