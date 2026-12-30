@@ -10,9 +10,9 @@ per-target reports, which stay the source of truth for their own run.
 | --- | --- | --- | --- | --- | --- |
 | [Relic](relic.md) | RF-011 | Integer overflow guards: `add_ovf`, `sub_ovf`, and `mul_ovf` report overflow instead of wrapping and leave the output untouched | CBMC, unwind 8, 30 second timeout | Not run: CBMC not installed; native fixture examples passed | [relic.md](relic.md) |
 | [Bedrock](bedrock.md) | RF-012 | WAL recovery redo/undo ordering and MVCC page selection with snapshot retention | Kani 0.69.0, unwind 8, 90 seconds per harness | Not run: matching preinstalled Linux Kani absent; repo adapter skipped without Cargo/rustc | [bedrock.md](bedrock.md) |
-| [Silicon](silicon.md) | RF-013 | Four-slot task allocation first-free and reuse, retirement protecting the console slot, round-robin selection staying live | Kani, three checks, unwind 8/1/8 | Not run: Kani and Cargo not installed; exhaustive mirrors in CI | [silicon.md](silicon.md) |
+| [Silicon](silicon.md) | RF-013 | Four-slot task allocation first-free and reuse, retirement protecting the console slot, round-robin selection staying live (live-current precondition: current slot must be live) | Kani, three checks, unwind 8/1/8 | Not run: Kani and Cargo not installed; exhaustive mirrors in CI | [silicon.md](silicon.md) |
 | [Ballot](ballot.md) | RF-014 | At most one leader per term, one vote per voter per term, leader holds a majority, terms never go backwards, log-freshness vote gate | TLC, three profiles: 1, 3, and 5 nodes, terms to 2 | Not run: no Java and no pinned TLC jar; exhaustive mirrors in CI | [ballot.md](ballot.md) |
-| [MONOLITH](monolith.md) | RF-015 | Window focus single stored focus with topmost survivor handoff, document byte and line budgets (16 MiB, 65,536 lines) | TLC, three checks, 30-second budget each | Not run: no trusted TLC jar and SHA-256 pin configured; mirrors and C fixture in CI | [monolith.md](monolith.md) |
+| [MONOLITH](monolith.md) | RF-015 | Window focus single stored focus with topmost non-minimized survivor handoff, document byte and line budgets (16 MiB, 65,536 lines) | TLC, three checks, 30-second budget each | Not run: no trusted TLC jar and SHA-256 pin configured; Python mirrors in CI; standalone C fixture passed 23 assertions separately with GCC 14.2.0, not in CI | [monolith.md](monolith.md) |
 
 ## Summary
 
@@ -74,8 +74,8 @@ per-target reports. They are not checker runs.
 - MONOLITH: the Python focus mirror exercised 3 reachable states and 6
   operation edges with one window ID, and 55 states and 366 operation
   edges with three window IDs. The arithmetic mirror checked all 405 guard
-  probes, and the standalone C fixture passed 23 assertions with
-  GCC 14.2.0, including exact caps and representative `size_t` extremes.
+  probes, and the standalone C fixture passed 23 assertions separately
+  with GCC 14.2.0 (not in CI; only the Python mirrors run in CI), including exact caps and representative `size_t` extremes.
 
 ## Real bugs found
 
