@@ -67,3 +67,10 @@ class FindingsOverviewTests(unittest.TestCase):
             self.assertIn(num, text)
         self.assertIn("965,491", report("bedrock.md"))
         self.assertIn("GCC 13.3.0", report("relic.md"))
+    def test_silicon_ballot_corroboration_numbers(self):
+        text = overview()
+        for num in ["8 allocation masks", "512 retirement", "20 selection",
+                    "1,180 states", "2,330", "3,534", "783,305", "2,868,555"]:
+            self.assertIn(num, text)
+        self.assertIn("783,305", report("ballot.md"))
+        self.assertIn("512 retirement", report("silicon.md"))

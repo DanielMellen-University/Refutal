@@ -61,3 +61,12 @@ per-target reports. They are not checker runs.
   parsed the configuration and both check groups returned
   `scope: not_run`; the repo adapter preflight pinned 61 files and
   965,491 bytes and skipped without build or test stages.
+
+- Silicon: exhaustive Python mirrors checked 8 allocation masks (plus
+  allocate-retire-allocate reuse restoring the exact original mask and
+  reusing that same slot), 512 retirement mask/id pairs, and 20 selection
+  mask/current pairs under the live-current precondition.
+- Ballot: the exhaustive Python mirror explored 1,180 states and 2,330
+  edges for the three-node profile, 3,534 states with equal log ranks, and
+  5 states for one node. The five-node mirror explored 783,305 states and
+  2,868,555 edges in the same CI test.
