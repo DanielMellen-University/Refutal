@@ -21,6 +21,9 @@ fn selection_stays_live_and_skips_no_eligible_slot() {
     let live: u8 = kani::any();
     let current: u8 = kani::any();
     kani::assume(live <= 0b1111 && live & 1 == 1 && current < 4);
+    // Precondition: the current slot is live. task_switch only runs
+    // from a live current task, so a dead current slot is out of scope
+    // for this model and no selection claim is made for it.
     kani::assume(live & (1 << current) != 0);
     let picked = pick(live, current);
     assert!(picked < 4);

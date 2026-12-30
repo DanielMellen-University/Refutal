@@ -8,7 +8,7 @@ From `src/kernel.rs` at the pin (`MAX_TASKS = 4`, slot 0 is the protected consol
 
 - Allocation stays within the four-slot limit, picks the first free worker slot, and fails only when every worker slot is live.
 - Retirement (`cmd_kill`) clears only the requested live worker slot; the console slot and out-of-range ids are never retired.
-- Round-robin selection (`task_switch`) always lands on a live slot and skips no eligible slot in scan order.
+- Round-robin selection (`task_switch`) always lands on a live slot and skips no eligible slot in scan order. This model has a live-current precondition: the current slot must be live, matching `task_switch` running from a live current task; no selection claim is made for a dead current slot.
 
 Each harness uses symbolic inputs (`kani::any()`) over the live-slot mask and, where relevant, the task id or current slot, with independent expected-value predicates.
 
@@ -24,11 +24,11 @@ python -m refutal run --config findings/specs/silicon/refutal.toml --allow-kani 
 
 The adapter allows at most two Kani models per invocation, so the three checks run as two plus one.
 
-**Native verdict: not run.** Kani and Cargo were not installed in the verification environment, so the adapter returned skipped/not-run for every check. No property is reported as proved, no counterexample was produced, and no Silicon implementation bug was established. The recorded adapter evidence is in [preflight.json](specs/silicon/preflight.json). The JIT and reference interpreter were not run, so no JIT-versus-interpreter equivalence is claimed.
+**Native verdict: not run.** Kani and Cargo were not installed in the verification environment, so the adapter returned skipped/not-run for every check. No property is reported as proved, no counterexample was produced, and no Silicon implementation bug was established. The recorded adapter evidence is in [preflight.json](specs/silicon/preflight.json), regenerated on the exact current configuration; earlier rows were stale after the allocation-reuse harness changed the config digest. Historical note: at commit `a4628fb9` the preflight pinned the raw `refutal.toml` bytes (`cc68a8b1`) before commit `164c160c` added LF `eol` attributes for the model files, so a CRLF checkout at that point would not have matched the recorded digest. The JIT and reference interpreter were not run, so no JIT-versus-interpreter equivalence is claimed.
 
 ### Corroboration, not a formal result
 
-Exhaustive Python mirrors of the three models run in CI (`tests/test_silicon_findings.py`): 8 allocation masks (plus allocate-retire-allocate reuse), 512 retirement mask/id pairs, and 20 selection mask/current pairs, each checked against independent expected values. These counts describe the mirrors, not a Kani run and not the kernel.
+Exhaustive Python mirrors of the three models run in CI (`tests/test_silicon_findings.py`): 8 allocation masks (plus allocate-retire-allocate reuse, where retiring the just-allocated slot restores the exact original mask and the next allocation reuses that same slot), 512 retirement mask/id pairs, and 20 selection mask/current pairs under the live-current precondition, each checked against independent expected values. These counts describe the mirrors, not a Kani run and not the kernel.
 
 ## Model versus Rust code
 

@@ -11,7 +11,7 @@ adapter = "kani"
 
 [checks.kani]
 source = "allocation.rs"
-sha256 = "051a3340456e39efd2d700bf671d33537fbb093876821cd14ffa018dbbeddff7"
+sha256 = "618ac93c5fc767666be56cd119b9ed2226bc4b1c60602f79f3e58177162b5872"
 unwind = 8
 timeout = 90
 
@@ -33,6 +33,6 @@ adapter = "kani"
 
 [checks.kani]
 source = "selection.rs"
-sha256 = "b590425ead28423a61d1d3547dd5d93941a9de0f610692e7ca044f1f9d236905"
+sha256 = "01c92a85e659c0555fa1e622a6eea49caa138343481563a42b5b892a926a03c8"
 unwind = 8
 timeout = 90

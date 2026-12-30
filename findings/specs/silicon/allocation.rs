@@ -49,13 +49,13 @@ fn allocation_reuses_retired_slot() {
     let (first, after_first) = allocate(live);
     if let Some(id) = first {
         let retired = after_first & !(1 << id);
+        // Retiring the just-allocated slot restores the exact original
+        // mask, so the next allocation reuses that same freed slot.
+        assert_eq!(retired, live);
         let (second, after_second) = allocate(retired);
-        // The freed slot is the first vacancy again only when no lower
-        // worker slot was already free; either way capacity holds and
-        // the console slot stays live.
-        assert!(second.is_some());
+        assert_eq!(second, Some(id));
+        assert_eq!(after_second, after_first);
         assert_eq!(after_second & 1, 1);
         assert!(after_second.count_ones() <= u32::from(SLOT_LIMIT));
-        assert_eq!(after_second.count_ones(), retired.count_ones() + 1);
     }
 }

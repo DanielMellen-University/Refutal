@@ -143,8 +143,10 @@ class SiliconModelTests(unittest.TestCase):
                 continue
             retired, after_retire = mirror_retire(after_first, first)
             self.assertTrue(retired)
+            self.assertEqual(after_retire, live)
             second, after_second = mirror_allocate(after_retire)
-            self.assertIsNotNone(second)
+            self.assertEqual(second, first)
+            self.assertEqual(after_second, after_first)
             self.assertTrue(after_second & 1)
             self.assertLessEqual(bin(after_second).count("1"), 4)
 
