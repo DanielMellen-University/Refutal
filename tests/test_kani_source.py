@@ -25,6 +25,22 @@ class KaniSourceTests(unittest.TestCase):
             with self.assertRaisesRegex(InputError, "does not match"):
                 read_kani_source(root / "refutal.toml", model)
 
+    def test_crlf_checkout_matches_lf_pin_and_raw_crlf_pin(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp).resolve()
+            fixture = root / "model.rs"
+            source = b"#[kani::proof]\nfn check() {}\n"
+            crlf = source.replace(b"\n", b"\r\n")
+            fixture.write_bytes(crlf)
+            lf_model = parse_kani_model(
+                {"source": fixture.name, "sha256": hashlib.sha256(source).hexdigest()})
+            self.assertEqual(read_kani_source(root / "refutal.toml", lf_model),
+                             source.decode())
+            raw_model = parse_kani_model(
+                {"source": fixture.name, "sha256": hashlib.sha256(crlf).hexdigest()})
+            self.assertEqual(read_kani_source(root / "refutal.toml", raw_model),
+                             crlf.decode())
+
     def test_rejects_non_files_and_invalid_utf8(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp).resolve()
