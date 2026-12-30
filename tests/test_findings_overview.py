@@ -33,3 +33,8 @@ class FindingsOverviewTests(unittest.TestCase):
         self.assertIn("| [Bedrock](bedrock.md) | RF-012 |", text)
         self.assertIn("Not run:", text)
         self.assertIn("68ad13f013b13287445feeca0f646e5458863cee", report("bedrock.md"))
+    def test_silicon_row_matches_report(self):
+        text = overview()
+        self.assertIn("| [Silicon](silicon.md) | RF-013 |", text)
+        self.assertIn("Not run:", text)
+        self.assertIn("8a086280e902f0850cf5536b324b686189d775d4", report("silicon.md"))
