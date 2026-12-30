@@ -74,3 +74,9 @@ class FindingsOverviewTests(unittest.TestCase):
             self.assertIn(num, text)
         self.assertIn("783,305", report("ballot.md"))
         self.assertIn("512 retirement", report("silicon.md"))
+    def test_monolith_corroboration_numbers(self):
+        text = overview()
+        for num in ["3 reachable states", "55 states", "366 operation",
+                    "405 guard", "23 assertions", "GCC 14.2.0"]:
+            self.assertIn(num, text)
+        self.assertIn("405", report("monolith.md"))

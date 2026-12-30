@@ -70,3 +70,9 @@ per-target reports. They are not checker runs.
   edges for the three-node profile, 3,534 states with equal log ranks, and
   5 states for one node. The five-node mirror explored 783,305 states and
   2,868,555 edges in the same CI test.
+
+- MONOLITH: the Python focus mirror exercised 3 reachable states and 6
+  operation edges with one window ID, and 55 states and 366 operation
+  edges with three window IDs. The arithmetic mirror checked all 405 guard
+  probes, and the standalone C fixture passed 23 assertions with
+  GCC 14.2.0, including exact caps and representative `size_t` extremes.
