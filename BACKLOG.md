@@ -16,7 +16,7 @@
 
 - **RF-014**: Refutal real run on Ballot with findings report (findings/ballot.md) (done, #16).
 - **RF-015**: Refutal real run on MONOLITH with findings report (done, #14).
-- **RF-013**: Refutal real run on Silicon with findings report (findings/silicon.md).
+- **RF-013**: Refutal real run on Silicon with findings report (findings/silicon.md) (done, #17).
 
 External adapters are opt-in and operate only on reviewed local models. Take one
 ticket per PR, with explicit tests and an exact CI result. Keep proof claims
