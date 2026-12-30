@@ -23,3 +23,17 @@ check returned skipped or not-run, and a skip is not a pass. What did run
 was corroboration only: exhaustive Python mirrors of the bounded models,
 native fixture examples, and adapter preflights, all recorded in the
 per-target reports. No target is claimed proved or bug-free.
+
+## How to read these results
+
+- **Proved within bounds** would mean the native checker ran and the
+  bounded model held for every input inside the stated bound. No target
+  report claims this.
+- **Counterexample found** would mean the checker produced a replayable
+  witness. None was produced.
+- **Not run** means the checker was missing or unconfigured and the
+  adapter returned skipped/not-run. It is evidence about the environment,
+  not about the target.
+- **Corroboration** means a Python mirror, native fixture, or preflight
+  exercised the model outside the checker. It supports the model, and it
+  is not a formal result and not a run of the target implementation.

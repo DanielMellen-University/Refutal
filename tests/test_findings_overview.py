@@ -48,3 +48,8 @@ class FindingsOverviewTests(unittest.TestCase):
         self.assertIn("| [MONOLITH](monolith.md) | RF-015 |", text)
         self.assertIn("Not run:", text)
         self.assertIn("afddc59b96678ae274fe080b8b59c3ef0e975a36", report("monolith.md"))
+    def test_result_vocabulary_defined(self):
+        text = overview()
+        for phrase in ["Proved within bounds", "Counterexample found", "Not run",
+                       "Corroboration", "not a formal result"]:
+            self.assertIn(phrase, text)
