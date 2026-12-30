@@ -76,3 +76,14 @@ per-target reports. They are not checker runs.
   edges with three window IDs. The arithmetic mirror checked all 405 guard
   probes, and the standalone C fixture passed 23 assertions with
   GCC 14.2.0, including exact caps and representative `size_t` extremes.
+
+## Real bugs found
+
+None. No target report establishes an implementation bug, and no
+counterexample exists to replay. Each report says so in its own words:
+[Relic](relic.md) claims no bug, [Bedrock](bedrock.md) has no
+counterexample, proof, or native test result, [Silicon](silicon.md) and
+[Ballot](ballot.md) observed no target bug in the bounded checks, and
+[MONOLITH](monolith.md) observed no target bug in the bounded fixture
+checks. Absence of a found bug here is not a claim that any target is
+proved or bug-free.

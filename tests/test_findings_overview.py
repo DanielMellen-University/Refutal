@@ -80,3 +80,8 @@ class FindingsOverviewTests(unittest.TestCase):
                     "405 guard", "23 assertions", "GCC 14.2.0"]:
             self.assertIn(num, text)
         self.assertIn("405", report("monolith.md"))
+    def test_no_real_bugs_listed(self):
+        text = overview()
+        self.assertIn("## Real bugs found", text)
+        self.assertIn("None. No target report establishes an implementation bug", text)
+        self.assertIn("No bug in", report("relic.md"))
