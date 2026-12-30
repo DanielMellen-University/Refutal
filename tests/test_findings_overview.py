@@ -109,3 +109,7 @@ class FindingsOverviewTests(unittest.TestCase):
         self.assertIn("[findings overview](README.md)", report("ballot.md"))
     def test_monolith_report_links_back_to_overview(self):
         self.assertIn("[findings overview](README.md)", report("monolith.md"))
+    def test_backlog_marks_rf016_done(self):
+        backlog = (ROOT / "BACKLOG.md").read_text(encoding="utf-8")
+        self.assertIn("**RF-016**", backlog)
+        self.assertIn("(done, #18)", backlog)

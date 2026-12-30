@@ -18,6 +18,8 @@
 - **RF-014**: Refutal real run on Ballot with findings report (findings/ballot.md) (done, #16).
 - **RF-015**: Refutal real run on MONOLITH with findings report (done, #14).
 
+- **RF-016**: Findings overview across all Refutal targets (`findings/README.md`) (done, #18).
+
 External adapters are opt-in and operate only on reviewed local models. Take one
 ticket per PR, with explicit tests and an exact CI result. Keep proof claims
 tied to the model, property, input and bound actually checked.
