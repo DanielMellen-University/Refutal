@@ -38,3 +38,8 @@ class FindingsOverviewTests(unittest.TestCase):
         self.assertIn("| [Silicon](silicon.md) | RF-013 |", text)
         self.assertIn("Not run:", text)
         self.assertIn("8a086280e902f0850cf5536b324b686189d775d4", report("silicon.md"))
+    def test_ballot_row_matches_report(self):
+        text = overview()
+        self.assertIn("| [Ballot](ballot.md) | RF-014 |", text)
+        self.assertIn("Not run:", text)
+        self.assertIn("a38b43119fd2a3dd5c066066296dba7a1b5174af", report("ballot.md"))
