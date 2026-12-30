@@ -299,6 +299,14 @@ Use the **same Kani version and architecture** and its documented
 command. Refutal does not compile or execute the exported test. Without
 `--strict`, an ordinary counterexample remains nonblocking.
 
+## Findings overview
+
+Bounded target reports for Relic, Bedrock, Silicon, Ballot, and MONOLITH
+are collected in [findings/README.md](findings/README.md), with one row
+per target, the adapter and result for each run, and links to the
+per-target reports. Native checkers were not run in those five runs, so
+the overview claims no proof and no target bug.
+
 ## Development
 
 ```sh

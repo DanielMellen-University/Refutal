@@ -34,3 +34,5 @@ An exhaustive Python mirror of the model transitions runs in CI (`tests/test_bal
 The model covers campaign, vote granting, majority win, and advancing to a higher observed term (`ObserveHigherTerm`, mirroring `observe_term` on a request or reply: observing the higher term first steps the node down to follower and clears its prior vote and leader role, so the vote can then still be rejected for a stale log, but not for the cleared prior vote; delivery is abstracted to observing any peer term, an over-approximation). It does not cover randomized timeouts, message loss or reordering, persistence and restart, log replication and commit, membership changes, snapshots, or linearizable reads. Log freshness is a fixed rank per node, not a growing log. A green TLC run would prove the bounded model only; it would not prove Ballot.
 
 No target bug was observed by these bounded checks. That is not a claim that Ballot is proved or bug-free.
+
+Part of the [findings overview](README.md) across all five targets.

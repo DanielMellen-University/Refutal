@@ -35,3 +35,5 @@ Exhaustive Python mirrors of the three models run in CI (`tests/test_silicon_fin
 The models project only the live-slot mask arithmetic of `task_create`, `cmd_kill`, and `task_switch`. They do not model guest stacks, context switching, the assembler that emits the kernel, console parsing or output, scheduling timing, page tables, instruction decoding, or the JIT. A green Kani run would prove the bounded standalone models only; it would not prove Silicon.
 
 No target bug was observed by these bounded checks. That is not a claim that Silicon is proved or bug-free.
+
+Part of the [findings overview](README.md) across all five targets.
