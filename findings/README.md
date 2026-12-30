@@ -37,3 +37,13 @@ per-target reports. No target is claimed proved or bug-free.
 - **Corroboration** means a Python mirror, native fixture, or preflight
   exercised the model outside the checker. It supports the model, and it
   is not a formal result and not a run of the target implementation.
+
+## Why each native check did not run
+
+| Target | Missing piece |
+| --- | --- |
+| Relic | CBMC is not installed on the verification machine |
+| Bedrock | Matching preinstalled Linux Kani absent; Cargo and rustc absent for the repo adapter |
+| Silicon | Kani and Cargo not installed in the verification environment |
+| Ballot | No Java, no `REFUTAL_TLC_JAR` pin, no trusted TLC jar installed or configured |
+| MONOLITH | No trusted TLC jar and SHA-256 pin configured; CBMC not on PATH and not accepted for MONOLITH C++ in this revision |

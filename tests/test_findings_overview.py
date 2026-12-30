@@ -53,3 +53,11 @@ class FindingsOverviewTests(unittest.TestCase):
         for phrase in ["Proved within bounds", "Counterexample found", "Not run",
                        "Corroboration", "not a formal result"]:
             self.assertIn(phrase, text)
+    def test_missing_tools_match_reports(self):
+        text = overview()
+        self.assertIn("CBMC is not installed", text)
+        self.assertIn("Cargo and rustc absent", text)
+        self.assertIn("Kani and Cargo not installed", text)
+        self.assertIn("REFUTAL_TLC_JAR", text)
+        self.assertIn("SHA-256 pin configured", text)
+        self.assertIn("CBMC is not installed", report("relic.md"))
