@@ -17,3 +17,9 @@ class FindingsOverviewTests(unittest.TestCase):
         for name in ["Relic", "Bedrock", "Silicon", "Ballot", "MONOLITH"]:
             self.assertIn(name, text)
         self.assertIn("read-only at a pinned commit", text)
+    def test_summary_states_no_proof_no_bug_not_run(self):
+        text = overview()
+        self.assertIn("formally proved nothing", text)
+        self.assertIn("found no bug and no counterexample", text)
+        self.assertIn("a skip is not a pass", text)
+        self.assertIn("No target is claimed proved or bug-free", text)

@@ -8,3 +8,13 @@ per-target reports, which stay the source of truth for their own run.
 
 | Target | Ticket | Invariants checked | Adapter | Result | Report |
 | --- | --- | --- | --- | --- | --- |
+
+## Summary
+
+In plain English: Refutal formally proved nothing in these five runs, and
+it found no bug and no counterexample in any target. In every run the
+native checker was not installed or not configured, so every configured
+check returned skipped or not-run, and a skip is not a pass. What did run
+was corroboration only: exhaustive Python mirrors of the bounded models,
+native fixture examples, and adapter preflights, all recorded in the
+per-target reports. No target is claimed proved or bug-free.
