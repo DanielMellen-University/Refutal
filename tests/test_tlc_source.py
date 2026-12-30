@@ -31,6 +31,19 @@ class SourceTests(unittest.TestCase):
         model = model_for(self.spec, self.config)
         self.assertEqual(read_tlc_source(self.root, model), TlcSource(self.spec, self.config))
 
+    def test_crlf_checkout_matches_lf_pin_and_returns_lf_bytes(self):
+        spec_crlf = self.spec.replace(b"\n", b"\r\n")
+        config_crlf = self.config.replace(b"\n", b"\r\n")
+        self.write(spec_crlf, config_crlf)
+        self.assertEqual(read_tlc_source(self.root, model_for(self.spec, self.config)),
+                         TlcSource(self.spec, self.config))
+
+    def test_raw_crlf_pin_still_matches_exact_bytes(self):
+        spec_crlf = self.spec.replace(b"\n", b"\r\n")
+        self.write(spec_crlf, self.config)
+        self.assertEqual(read_tlc_source(self.root, model_for(spec_crlf, self.config)),
+                         TlcSource(spec_crlf, self.config))
+
     def test_both_independent_pins_are_checked(self):
         model = model_for(self.spec, self.config)
         for spec, config, label in ((b"modified", self.config, "spec"), (self.spec, b"modified", "config")):

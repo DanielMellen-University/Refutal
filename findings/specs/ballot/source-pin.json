@@ -1,0 +1,9 @@
+{
+  "target": "DanielMellen-University/Ballot",
+  "commit": "a38b43119fd2a3dd5c066066296dba7a1b5174af",
+  "reviewed": [
+    "src/election.rs",
+    "DESIGN.md"
+  ],
+  "access": "read-only inspection; no target build, run, commit, PR, or issue"
+}
