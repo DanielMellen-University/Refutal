@@ -13,8 +13,8 @@
 
 - **RF-012**: Refutal real run on Bedrock with findings report (done, #10).
 
+- **RF-014**: Refutal real run on Ballot with findings report (findings/ballot.md) (done, #16).
 - **RF-015**: Refutal real run on MONOLITH with findings report (done, #14).
-- **RF-014**: Refutal real run on Ballot with findings report (findings/ballot.md).
 
 External adapters are opt-in and operate only on reviewed local models. Take one
 ticket per PR, with explicit tests and an exact CI result. Keep proof claims
