@@ -12,6 +12,7 @@ per-target reports, which stay the source of truth for their own run.
 | [Bedrock](bedrock.md) | RF-012 | WAL recovery redo/undo ordering and MVCC page selection with snapshot retention | Kani 0.69.0, unwind 8, 90 seconds per harness | Not run: matching preinstalled Linux Kani absent; repo adapter skipped without Cargo/rustc | [bedrock.md](bedrock.md) |
 | [Silicon](silicon.md) | RF-013 | Four-slot task allocation first-free and reuse, retirement protecting the console slot, round-robin selection staying live | Kani, three checks, unwind 8/1/8 | Not run: Kani and Cargo not installed; exhaustive mirrors in CI | [silicon.md](silicon.md) |
 | [Ballot](ballot.md) | RF-014 | At most one leader per term, one vote per voter per term, leader holds a majority, terms never go backwards, log-freshness vote gate | TLC, three profiles: 1, 3, and 5 nodes, terms to 2 | Not run: no Java and no pinned TLC jar; exhaustive mirrors in CI | [ballot.md](ballot.md) |
+| [MONOLITH](monolith.md) | RF-015 | Window focus single stored focus with topmost survivor handoff, document byte and line budgets (16 MiB, 65,536 lines) | TLC, three checks, 30-second budget each | Not run: no trusted TLC jar and SHA-256 pin configured; mirrors and C fixture in CI | [monolith.md](monolith.md) |
 
 ## Summary
 

@@ -43,3 +43,8 @@ class FindingsOverviewTests(unittest.TestCase):
         self.assertIn("| [Ballot](ballot.md) | RF-014 |", text)
         self.assertIn("Not run:", text)
         self.assertIn("a38b43119fd2a3dd5c066066296dba7a1b5174af", report("ballot.md"))
+    def test_monolith_row_matches_report(self):
+        text = overview()
+        self.assertIn("| [MONOLITH](monolith.md) | RF-015 |", text)
+        self.assertIn("Not run:", text)
+        self.assertIn("afddc59b96678ae274fe080b8b59c3ef0e975a36", report("monolith.md"))
