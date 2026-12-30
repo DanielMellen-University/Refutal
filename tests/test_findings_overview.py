@@ -125,3 +125,7 @@ class FindingsOverviewTests(unittest.TestCase):
         text = overview()
         self.assertIn("live-current precondition: current slot must be live", text)
         self.assertIn("live-current precondition", report("silicon.md"))
+    def test_rf016_marker_sole_and_ordered_last(self):
+        backlog = (ROOT / "BACKLOG.md").read_text(encoding="utf-8")
+        self.assertEqual(backlog.count("(done, #18)"), 1)
+        self.assertLess(backlog.index("**RF-015**"), backlog.index("**RF-016**"))
