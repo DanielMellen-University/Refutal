@@ -8,6 +8,7 @@ per-target reports, which stay the source of truth for their own run.
 
 | Target | Ticket | Invariants checked | Adapter | Result | Report |
 | --- | --- | --- | --- | --- | --- |
+| [Relic](relic.md) | RF-011 | Integer overflow guards: `add_ovf`, `sub_ovf`, and `mul_ovf` report overflow instead of wrapping and leave the output untouched | CBMC, unwind 8, 30 second timeout | Not run: CBMC not installed; native fixture examples passed | [relic.md](relic.md) |
 
 ## Summary
 

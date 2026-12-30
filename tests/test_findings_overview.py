@@ -23,3 +23,8 @@ class FindingsOverviewTests(unittest.TestCase):
         self.assertIn("found no bug and no counterexample", text)
         self.assertIn("a skip is not a pass", text)
         self.assertIn("No target is claimed proved or bug-free", text)
+    def test_relic_row_matches_report(self):
+        text = overview()
+        self.assertIn("| [Relic](relic.md) | RF-011 |", text)
+        self.assertIn("Not run:", text)
+        self.assertIn("2c82070d294022c2e77a7d35751849166bd7e568", report("relic.md"))
