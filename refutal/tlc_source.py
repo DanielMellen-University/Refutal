@@ -35,8 +35,16 @@ def _read(root: Path, path: str, digest: str, limit: int, label: str) -> bytes:
         raise InputError(f"could not read TLC {label}: {exc.strerror or type(exc).__name__}") from exc
     if len(data) > limit:
         raise InputError(f"TLC {label} exceeds {limit} bytes")
-    if not data or hashlib.sha256(data).hexdigest() != digest:
+    if not data:
         raise InputError(f"TLC {label} is empty or does not match its reviewed SHA-256")
+    if hashlib.sha256(data).hexdigest() != digest:
+        # A Windows checkout may carry CRLF where the reviewed pin is LF.
+        # Exact bytes win first (a raw CRLF pin stays valid); only then
+        # try the LF-normalized form, and return the matched bytes.
+        normalized = data.replace(b"\r\n", b"\n")
+        if hashlib.sha256(normalized).hexdigest() != digest:
+            raise InputError(f"TLC {label} is empty or does not match its reviewed SHA-256")
+        data = normalized
     try:
         text = data.decode("utf-8", errors="strict")
     except UnicodeDecodeError as exc:
