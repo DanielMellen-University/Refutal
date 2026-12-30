@@ -97,3 +97,14 @@ Targets were read-only: nothing was committed, pushed, or opened as a PR
 or issue in any target repo for these reports. Bounds, abstractions, and
 unmodelled behaviour differ per target and are recorded in each report
 under its model-versus-implementation section.
+
+## Reproduce a preflight
+
+Each report lists its exact commands. The configurations are
+[Relic](specs/relic/refutal.toml), [Bedrock](specs/bedrock/refutal.toml),
+[Silicon](specs/silicon/refutal.toml), [Ballot](specs/ballot/refutal.toml),
+and [MONOLITH](specs/monolith/refutal.toml). Listing and default runs are
+safe without a solver; native runs require explicit opt-in and a matching
+preinstalled checker. Inspect the JSON outcome, scope, and reason: a
+timeout, missing dependency, or inadequate bound is not evidence of
+correctness.

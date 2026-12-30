@@ -90,3 +90,8 @@ class FindingsOverviewTests(unittest.TestCase):
         self.assertIn("would prove the bounded standalone model", text)
         self.assertIn("Targets were read-only", text)
         self.assertIn("not the target", text)
+    def test_config_links_exist(self):
+        text = overview()
+        for slug in ["relic", "bedrock", "silicon", "ballot", "monolith"]:
+            self.assertIn(f"specs/{slug}/refutal.toml", text)
+            self.assertTrue((ROOT / "findings" / "specs" / slug / "refutal.toml").exists())
