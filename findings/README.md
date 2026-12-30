@@ -87,3 +87,13 @@ counterexample, proof, or native test result, [Silicon](silicon.md) and
 [MONOLITH](monolith.md) observed no target bug in the bounded fixture
 checks. Absence of a found bug here is not a claim that any target is
 proved or bug-free.
+
+## Limits of the whole set
+
+Every model is a projection of a pinned source snapshot, not the target
+program. A green checker run would prove the bounded standalone model
+only; it would not prove Relic, Bedrock, Silicon, Ballot, or MONOLITH.
+Targets were read-only: nothing was committed, pushed, or opened as a PR
+or issue in any target repo for these reports. Bounds, abstractions, and
+unmodelled behaviour differ per target and are recorded in each report
+under its model-versus-implementation section.

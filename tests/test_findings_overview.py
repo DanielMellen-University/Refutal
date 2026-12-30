@@ -85,3 +85,8 @@ class FindingsOverviewTests(unittest.TestCase):
         self.assertIn("## Real bugs found", text)
         self.assertIn("None. No target report establishes an implementation bug", text)
         self.assertIn("No bug in", report("relic.md"))
+    def test_limits_section_bounds_claims(self):
+        text = overview()
+        self.assertIn("would prove the bounded standalone model", text)
+        self.assertIn("Targets were read-only", text)
+        self.assertIn("not the target", text)
