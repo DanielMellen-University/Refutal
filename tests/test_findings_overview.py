@@ -105,3 +105,5 @@ class FindingsOverviewTests(unittest.TestCase):
         self.assertIn("[findings overview](README.md)", report("bedrock.md"))
     def test_silicon_report_links_back_to_overview(self):
         self.assertIn("[findings overview](README.md)", report("silicon.md"))
+    def test_ballot_report_links_back_to_overview(self):
+        self.assertIn("[findings overview](README.md)", report("ballot.md"))
