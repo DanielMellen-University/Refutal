@@ -40,6 +40,23 @@ class WitnessTests(unittest.TestCase):
         with self.assertRaises(InputError):
             observed(raw, raw["case"], {**raw["violation"], "step": 0})
 
+    def test_observed_trace_at_10000_states_previews_without_refusing(self):
+        from refutal.explain_witness import observed
+
+        raw = witness(step=9_999)
+        raw["states"] = [{"size": index} for index in range(10_000)]
+        explanation = observed(raw, raw["case"], raw["violation"])
+        sentences = [step.sentence for step in explanation.steps]
+        self.assertIn("The trace recorded state 0 with 1 field.", sentences)
+        self.assertIn("9744 recorded states in between are omitted from this preview.",
+                      sentences)
+        self.assertIn("The trace recorded state 9999 with 1 field.", sentences)
+        self.assertIn("failed at recorded step 9999", sentences[-1])
+        self.assertLessEqual(len(sentences), 258)
+        raw["states"].append({"size": 10_000})
+        with self.assertRaises(InputError):
+            observed(raw, raw["case"], {**raw["violation"], "step": 10_000})
+
     def test_cbmc_describes_order_and_rejects_disagreement(self):
         from refutal.explain_witness import cbmc
         from refutal.explanation import render

@@ -44,12 +44,36 @@ def _quantity(count: int, noun: str) -> str:
     return f"{count} {noun}" + ("" if count == 1 else "s")
 
 
+MAX_OBSERVED_STATES = 10_000
+_PREVIEW_STATES = 256
+
+
 def observed(raw: dict, name: str, hit: dict) -> Explanation:
-    rows = event_rows(raw.get("states"))
+    rows = raw.get("states")
+    if not isinstance(rows, list) or not 1 <= len(rows) <= MAX_OBSERVED_STATES:
+        raise InputError(f"explain requires 1 to {MAX_OBSERVED_STATES} recorded states")
+    if any(not isinstance(row, dict) for row in rows):
+        raise InputError("recorded states must be objects")
     if hit["step"] != len(rows) - 1:
         raise InputError("recorded failure is not the final observed state")
-    steps = [Step(f"The trace recorded state {index} with {_quantity(len(row), 'field')}.")
-             for index, row in enumerate(rows)]
+    # Long traces stay viewable: preview the first and last states and
+    # name the omitted middle instead of refusing the whole witness.
+    if len(rows) <= _PREVIEW_STATES:
+        shown = list(enumerate(rows))
+        omitted = 0
+    else:
+        head = _PREVIEW_STATES // 2
+        tail = _PREVIEW_STATES - head
+        shown = [*enumerate(rows[:head]),
+                 *enumerate(rows[-tail:], start=len(rows) - tail)]
+        omitted = len(rows) - _PREVIEW_STATES
+    steps = []
+    for index, row in shown:
+        if omitted and index == len(rows) - tail:
+            steps.append(Step(f"{omitted} recorded states in between are omitted "
+                              "from this preview."))
+        steps.append(Step(f"The trace recorded state {index} "
+                          f"with {_quantity(len(row), 'field')}."))
     return Explanation(f"Observed trace: {label(name)}", (*steps, failed_step(hit)))
 
 
