@@ -35,6 +35,15 @@ class DashboardModelTests(unittest.TestCase):
         with self.assertRaises(InputError):
             load_runs([])
 
+    def test_counts_every_outcome_and_groups_by_target(self):
+        with TemporaryDirectory() as tmp:
+            run = load_run(saved(tmp))
+        self.assertEqual(run.outcome_counts(),
+                         {"proved": 1, "counterexample": 1, "error": 0, "skipped": 0})
+        groups = run.by_target()
+        self.assertEqual([target for target, _ in groups], ["example/demo"])
+        self.assertEqual([row.check for row in groups[0][1]], ["bounded", "steady"])
+
     def test_rejects_documents_that_are_not_saved_results(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "witness.json"

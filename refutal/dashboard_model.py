@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from pathlib import Path
 
-from .evidence import Finding, read_findings
+from .evidence import OUTCOMES, Finding, read_findings
 from .jsonio import InputError, load_json
 
 
@@ -17,6 +17,18 @@ class SavedRun:
     @property
     def name(self) -> str:
         return self.source.name
+
+    def outcome_counts(self) -> dict[str, int]:
+        """Count every outcome, including zeroes, in report order."""
+        return {outcome: sum(row.outcome == outcome for row in self.findings) for outcome in OUTCOMES}
+
+    def by_target(self) -> tuple[tuple[str, tuple[Finding, ...]], ...]:
+        """Group checks by target, targets sorted, checks in saved order."""
+        targets = sorted({row.target for row in self.findings})
+        return tuple(
+            (target, tuple(row for row in self.findings if row.target == target))
+            for target in targets
+        )
 
 
 def load_run(path: Path) -> SavedRun:
