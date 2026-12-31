@@ -167,7 +167,7 @@ def _configured_command(args: argparse.Namespace) -> int:
             stream.write(payload)
         return 0
 
-    print(summarize_findings(read_findings(load_json(args.file))))
+    print(summarize_findings(read_findings(load_json(args.file)), source=str(args.file)))
     return 0
 
 

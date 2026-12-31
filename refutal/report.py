@@ -1,5 +1,7 @@
 """Human-readable and versioned JSON reports."""
 
+import shlex
+
 from collections import Counter
 import json
 
@@ -56,7 +58,8 @@ def advisory_warning(finding: Finding) -> str:
     return "WARNING COUNTEREXAMPLE " + explain_finding(finding)
 
 
-def summarize_findings(findings: list[Finding], *, advisory: bool = False) -> str:
+def summarize_findings(findings: list[Finding], *, advisory: bool = False,
+                       source: str | None = None) -> str:
     lines = ["Advisory report: counterexamples warn; operational errors still fail."] if advisory else []
     targets = sorted({finding.target for finding in findings})
     for target in targets:
@@ -67,6 +70,9 @@ def summarize_findings(findings: list[Finding], *, advisory: bool = False) -> st
                     f"{finding.outcome.upper()} {explain_finding(finding)}"
                 )
                 lines.append(f"  {label}")
+                if source is not None:
+                    command = shlex.join(["refutal", "explain", source, "--check", finding.check])
+                    lines.append(f"    explain: {command}")
     counts = Counter(finding.outcome for finding in findings)
     lines.append("Summary: " + ", ".join(f"{counts[outcome]} {outcome}" for outcome in OUTCOMES))
     return "\n".join(lines)

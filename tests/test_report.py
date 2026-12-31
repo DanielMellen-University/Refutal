@@ -26,3 +26,16 @@ class ReportTests(unittest.TestCase):
         self.assertLess(report.find("'a/repo'"), report.find("'z/repo'"))
         self.assertIn("all 2 observed steps", report)
         self.assertIn(r"not\nrun", report)
+
+
+class ReportExplainLinkTests(unittest.TestCase):
+    def test_summary_links_to_explanations_when_source_is_known(self):
+        outcomes = [
+            Finding("bounded", "example/demo", "counterexample", 1, {}, "observed_trace", 2,
+                    Violation(1, "capacity", "too big"), None),
+            Finding("steady", "example/demo", "proved", 1, {}, "observed_trace", 2, None, None),
+        ]
+        report = summarize_findings(outcomes, source="results.json")
+        self.assertIn("explain: refutal explain results.json --check bounded", report)
+        self.assertIn("explain: refutal explain results.json --check steady", report)
+        self.assertNotIn("explain:", summarize_findings(outcomes))
