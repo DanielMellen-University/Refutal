@@ -2,7 +2,7 @@ from pathlib import Path
 import unittest
 
 from refutal.dashboard_model import SavedRun
-from refutal.dashboard_pages import index_page, run_page
+from refutal.dashboard_pages import check_page, index_page, run_page
 from refutal.evidence import Finding
 from refutal.runner import Violation
 
@@ -34,6 +34,20 @@ class DashboardPageTests(unittest.TestCase):
         document = run_page(0, run(), outcome="proved")
         self.assertIn("steady", document)
         self.assertNotIn(">bounded</a>", document)
+
+
+    def test_check_page_shows_counterexample_step_by_step(self):
+        document = check_page(0, run(), 0)
+        self.assertIn("Counterexample at step 1", document)
+        self.assertIn("<code>capacity</code>", document)
+        self.assertIn("too big", document)
+        self.assertIn("failed at recorded step 1", document)
+        self.assertIn('<a href="/run/0">Back to results.json</a>', document)
+
+    def test_check_page_shows_proved_scope(self):
+        document = check_page(0, run(), 1)
+        self.assertIn("PROVED", document)
+        self.assertIn("pass within the reported scope", document)
 
 
 if __name__ == "__main__":

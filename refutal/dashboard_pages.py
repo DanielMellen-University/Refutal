@@ -2,7 +2,8 @@
 
 from .dashboard_html import badge, esc, page
 from .dashboard_model import SavedRun
-from .evidence import OUTCOMES
+from .evidence import Finding, OUTCOMES
+from .explain_findings import from_finding
 
 
 def _counts(run: SavedRun) -> str:
@@ -51,3 +52,28 @@ def run_page(run_index: int, run: SavedRun, outcome: str | None = None) -> str:
         )
     heading = f"<h1>{esc(run.name)}</h1><p>{esc(_counts(run))}</p>"
     return page(run.name, heading + "".join(sections))
+
+
+def _explanation_steps(row: Finding) -> str:
+    explanation = from_finding(row)
+    items = "".join(f"<li>{esc(step.sentence)}</li>" for step in explanation.steps)
+    return f"<h2>{esc(explanation.heading)}</h2><ol>{items}</ol>"
+
+
+def check_page(run_index: int, run: SavedRun, position: int) -> str:
+    """Show one check, its outcome, and its plain-English explanation."""
+    row = run.finding(position)
+    body = [f"<h1>{esc(row.check)}</h1>"]
+    body.append(f"<p>Target {esc(row.target)}: {badge(row.outcome)} "
+                f"({esc(row.scope)}, {row.observed_steps} observed steps)</p>")
+    if row.counterexample is not None:
+        hit = row.counterexample
+        body.append(
+            f"<p>Counterexample at step {hit.step}: invariant "
+            f"<code>{esc(hit.invariant)}</code>: {esc(hit.detail)}</p>"
+        )
+    if row.reason:
+        body.append(f"<p>{esc(row.reason)}</p>")
+    body.append(_explanation_steps(row))
+    body.append(f'<p><a href="/run/{run_index}">Back to {esc(run.name)}</a></p>')
+    return page(row.check, "".join(body))
