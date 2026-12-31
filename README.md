@@ -11,7 +11,7 @@ From the repository root:
 python -m refutal list
 python -m refutal run --output results.json --witness queue-witness.json
 python -m refutal report results.json
-python -m refutal serve results.json
+python -m refutal serve results.json queue-witness.json
 python -m refutal explain results.json --check queue-counterexample
 python -m refutal replay queue-witness.json
 ```
@@ -47,19 +47,25 @@ return 2. Explicit skips and unavailable adapters do not turn a result
 into a proof.
 
 `report` groups saved results by target, counts outcomes per target, and
-prints an `explain` command for each check. `serve` starts a local web
-dashboard over one or more saved results files:
+prints a read-only `explain --stdout-only` command for each check.
+`serve` starts a local web dashboard over one or more saved results
+files, plus any saved witness files to attach to their counterexamples:
 
 ```sh
-python -m refutal serve results.json older-results.json --port 8765
+python -m refutal serve results.json queue-witness.json --port 8765
 ```
 
-The dashboard binds to `127.0.0.1` by default and refuses non-loopback
-addresses. It lists the saved runs, groups each run's checks by target
-with outcome filters, and shows every counterexample step by step with
-its plain-English explanation and a replay view. Pages are
-self-contained: no external network calls, no hosted service, and
-nothing reruns a checker or a target. `explain` prints a numbered
+A witness is attached only when its case, scope, and recorded violation
+exactly match one counterexample in the saved results; unmatched,
+ambiguous, or duplicate witnesses are refused. The dashboard binds to a
+numeric IPv4 loopback address (`127.0.0.1` by default), refuses
+hostnames, IPv6, and non-loopback addresses, and rejects requests whose
+`Host` header does not name the bound address. It lists the saved runs,
+groups each run's checks by target with outcome filters, and shows an
+attached witness's recorded steps step by step with its plain-English
+explanation and a replay view naming `refutal replay <witness file>`.
+Pages are self-contained: no external network calls, no hosted service,
+and nothing reruns a checker or a target. `explain` prints a numbered
 account of a saved result or witness and creates a new sibling such as
 `results.json.explanation.txt`. It never overwrites an existing file.
 Use `--stdout-only` to print without saving, and `--check NAME` to
