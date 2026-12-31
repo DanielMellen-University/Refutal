@@ -35,8 +35,9 @@ def page(title: str, body: str) -> str:
     return (
         "<!DOCTYPE html>\n"
         '<html lang="en">\n<head>\n<meta charset="utf-8">\n'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">\n'
         f"<title>{esc(title)} - Refutal dashboard</title>\n"
         f"<style>{_STYLE}</style>\n</head>\n<body>\n"
-        '<nav><a href="/">Refutal dashboard</a></nav>\n'
+        '<nav aria-label="Dashboard"><a href="/">Refutal dashboard</a></nav>\n'
         f"{body}\n</body>\n</html>\n"
     )

@@ -22,7 +22,8 @@ def index_page(runs: tuple[SavedRun, ...]) -> str:
             f"<td>{len(run.findings)}</td><td>{esc(_counts(run))}</td></tr>"
         )
     listing = (
-        "<table><tr><th>Run</th><th>Checks</th><th>Outcomes</th></tr>"
+        "<table><tr><th scope=\"col\">Run</th><th scope=\"col\">Checks</th>"
+        "<th scope=\"col\">Outcomes</th></tr>"
         + "".join(rows)
         + "</table>"
     ) if rows else "<p>No saved runs loaded.</p>"
@@ -55,8 +56,8 @@ def run_page(run_index: int, run: SavedRun, outcome: str | None = None) -> str:
             )
         sections.append(
             f"<h2>{esc(target)}</h2>"
-            "<table><tr><th>Check</th><th>Outcome</th><th>Scope</th>"
-            "<th>Observed steps</th></tr>" + "".join(items) + "</table>"
+            "<table><tr><th scope=\"col\">Check</th><th scope=\"col\">Outcome</th>"
+            "<th scope=\"col\">Scope</th><th scope=\"col\">Observed steps</th></tr>" + "".join(items) + "</table>"
         )
     filters = " ".join(
         f'<a href="/run/{run_index}?outcome={name}">{name}</a>' for name in OUTCOMES

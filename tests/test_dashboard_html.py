@@ -17,6 +17,12 @@ class DashboardHtmlTests(unittest.TestCase):
         self.assertNotIn("<script", document)
         self.assertNotIn("<link", document)
 
+    def test_page_declares_viewport_and_labelled_nav(self):
+        document = page("Runs", "<p>hello</p>")
+        self.assertIn('<meta name="viewport" content="width=device-width, initial-scale=1">',
+                      document)
+        self.assertIn('<nav aria-label="Dashboard">', document)
+
     def test_badge_labels_outcome(self):
         self.assertIn("COUNTEREXAMPLE", badge("counterexample"))
         self.assertIn('class="badge proved"', badge("proved"))

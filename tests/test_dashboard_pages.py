@@ -30,6 +30,11 @@ class DashboardPageTests(unittest.TestCase):
         self.assertIn("COUNTEREXAMPLE", document)
         self.assertIn('<a href="/run/0/check/1">steady</a>', document)
 
+    def test_tables_name_their_columns_for_screen_readers(self):
+        self.assertIn('<th scope="col">Run</th>', index_page((run(),)))
+        self.assertIn('<th scope="col">Check</th>', run_page(0, run()))
+        self.assertIn('<th scope="col">Observed steps</th>', run_page(0, run()))
+
     def test_run_page_filters_by_outcome(self):
         document = run_page(0, run(), outcome="proved")
         self.assertIn("steady", document)
