@@ -44,6 +44,17 @@ class DashboardModelTests(unittest.TestCase):
         self.assertEqual([target for target, _ in groups], ["example/demo"])
         self.assertEqual([row.check for row in groups[0][1]], ["bounded", "steady"])
 
+    def test_filters_by_outcome_and_finds_checks_by_position(self):
+        with TemporaryDirectory() as tmp:
+            run = load_run(saved(tmp))
+        self.assertEqual([row.check for row in run.filtered("counterexample")], ["bounded"])
+        self.assertEqual(len(run.filtered(None)), 2)
+        self.assertEqual(run.finding(1).check, "steady")
+        with self.assertRaises(InputError):
+            run.filtered("passed")
+        with self.assertRaises(InputError):
+            run.finding(2)
+
     def test_rejects_documents_that_are_not_saved_results(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "witness.json"

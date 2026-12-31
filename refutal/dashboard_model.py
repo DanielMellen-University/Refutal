@@ -30,6 +30,20 @@ class SavedRun:
             for target in targets
         )
 
+    def filtered(self, outcome: str | None) -> tuple[Finding, ...]:
+        """Return checks with one outcome, or all checks when unfiltered."""
+        if outcome is None:
+            return self.findings
+        if outcome not in OUTCOMES:
+            raise InputError(f"unknown outcome filter: {outcome}")
+        return tuple(row for row in self.findings if row.outcome == outcome)
+
+    def finding(self, index: int) -> Finding:
+        """Return a check by its saved position, for stable dashboard links."""
+        if not 0 <= index < len(self.findings):
+            raise InputError("no such check in this saved run")
+        return self.findings[index]
+
 
 def load_run(path: Path) -> SavedRun:
     """Load and validate one saved results document without running checks."""
