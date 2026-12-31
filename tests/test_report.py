@@ -62,4 +62,18 @@ class ReportCommandSafetyTests(unittest.TestCase):
         self.assertNotIn("\x1b", report)
         self.assertNotIn("\x07", report)
         self.assertIn(r"bad\x1b[31mname", report)
-        self.assertIn("--stdout-only", report)
+        self.assertIn("command omitted", report)
+
+    def test_explain_command_omits_tab_filename_instead_of_misquoting_it(self):
+        import shlex
+
+        from refutal.report import explain_command
+
+        command = explain_command("my\tresults.json", "example check")
+        self.assertIn("command omitted", command)
+        self.assertNotIn("\\x09", command)
+        # A plain name still round-trips through POSIX shell parsing.
+        plain = explain_command("my results.json", "example check")
+        self.assertEqual(shlex.split(plain),
+                         ["refutal", "explain", "my results.json",
+                          "--check", "example check", "--stdout-only"])

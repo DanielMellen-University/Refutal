@@ -37,12 +37,16 @@ def _one_line(value: str) -> str:
 
 
 def safe_command(parts: list[str]) -> str:
-    """Quote a command for display with terminal controls shown escaped."""
-    quoted = shlex.join(parts)
-    return "".join(
-        char if char >= " " and not "\x7f" <= char <= "\x9f" else f"\\x{ord(char):02x}"
-        for char in quoted
-    )
+    """Quote a command for display, or omit it when quoting is unfaithful.
+
+    A control character in an argument cannot be shown both safely and
+    faithfully in a copyable snippet: escaping it after quoting changes
+    the argument a shell would parse back. Omit the snippet instead.
+    """
+    if any(char < " " or "\x7f" <= char <= "\x9f"
+           for part in parts for char in part):
+        return "(command omitted: a name contains control characters)"
+    return shlex.join(parts)
 
 
 def explain_command(source: str, check: str) -> str:
