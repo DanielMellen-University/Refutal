@@ -61,9 +61,9 @@ class DashboardPageTests(unittest.TestCase):
                       "Replay counterexample</a>", document)
         self.assertNotIn("<button", document)
         self.assertIn("Replay counterexample", document)
-        self.assertIn("refutal explain results.json --check bounded", document)
+        self.assertIn("refutal explain results.json --check bounded --stdout-only", document)
         self.assertEqual(explain_command(run(), run().findings[1]),
-                         "refutal explain results.json --check steady")
+                         "refutal explain results.json --check steady --stdout-only")
 
     def test_replay_page_replays_saved_counterexample(self):
         document = replay_page(0, run(), 0)

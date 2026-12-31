@@ -36,8 +36,8 @@ class ReportExplainLinkTests(unittest.TestCase):
             Finding("steady", "example/demo", "proved", 1, {}, "observed_trace", 2, None, None),
         ]
         report = summarize_findings(outcomes, source="results.json")
-        self.assertIn("explain: refutal explain results.json --check bounded", report)
-        self.assertIn("explain: refutal explain results.json --check steady", report)
+        self.assertIn("explain: refutal explain results.json --check bounded --stdout-only", report)
+        self.assertIn("explain: refutal explain results.json --check steady --stdout-only", report)
         self.assertNotIn("explain:", summarize_findings(outcomes))
 
 
@@ -52,3 +52,14 @@ class ReportTargetCountTests(unittest.TestCase):
         report = summarize_findings(outcomes)
         self.assertIn("'example/demo' (1 proved, 1 counterexample, 0 error, 0 skipped)", report)
         self.assertIn("'other/repo' (0 proved, 0 counterexample, 0 error, 1 skipped)", report)
+
+
+class ReportCommandSafetyTests(unittest.TestCase):
+    def test_explain_command_escapes_terminal_controls(self):
+        outcomes = [Finding("bad\x1b[31mname", "example/demo", "counterexample", 1, {},
+                            "observed_trace", 2, Violation(1, "capacity", "too big"), None)]
+        report = summarize_findings(outcomes, source="re\x07sults.json")
+        self.assertNotIn("\x1b", report)
+        self.assertNotIn("\x07", report)
+        self.assertIn(r"bad\x1b[31mname", report)
+        self.assertIn("--stdout-only", report)

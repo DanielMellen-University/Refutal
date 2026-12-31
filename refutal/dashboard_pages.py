@@ -1,11 +1,10 @@
 """Dashboard pages over saved runs. Rendering only, no checker execution."""
 
-import shlex
-
 from .dashboard_html import badge, esc, page
 from .dashboard_model import SavedRun
 from .evidence import Finding, OUTCOMES
 from .explain_findings import from_finding
+from .report import explain_command as _explain_command
 
 
 def _counts(run: SavedRun) -> str:
@@ -106,7 +105,8 @@ def check_page(run_index: int, run: SavedRun, position: int) -> str:
 
 def explain_command(run: SavedRun, row: Finding) -> str:
     """Terminal command that prints the same explanation offline."""
-    return shlex.join(["refutal", "explain", str(run.source), "--check", row.check])
+    # Name only: dashboard pages do not disclose local absolute paths.
+    return _explain_command(run.name, row.check)
 
 
 def replay_page(run_index: int, run: SavedRun, position: int) -> str:

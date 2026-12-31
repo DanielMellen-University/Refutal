@@ -36,6 +36,20 @@ def _one_line(value: str) -> str:
     return value.encode("unicode_escape").decode("ascii")
 
 
+def safe_command(parts: list[str]) -> str:
+    """Quote a command for display with terminal controls shown escaped."""
+    quoted = shlex.join(parts)
+    return "".join(
+        char if char >= " " and not "\x7f" <= char <= "\x9f" else f"\\x{ord(char):02x}"
+        for char in quoted
+    )
+
+
+def explain_command(source: str, check: str) -> str:
+    """Read-only terminal command that prints one saved explanation."""
+    return safe_command(["refutal", "explain", source, "--check", check, "--stdout-only"])
+
+
 def explain_finding(finding: Finding) -> str:
     prefix = f"{ascii(finding.check)} on {ascii(finding.target)}"
     if finding.counterexample is not None:
@@ -74,7 +88,7 @@ def summarize_findings(findings: list[Finding], *, advisory: bool = False,
                 )
                 lines.append(f"  {label}")
                 if source is not None:
-                    command = shlex.join(["refutal", "explain", source, "--check", finding.check])
+                    command = explain_command(source, finding.check)
                     lines.append(f"    explain: {command}")
     counts = Counter(finding.outcome for finding in findings)
     lines.append("Summary: " + ", ".join(f"{counts[outcome]} {outcome}" for outcome in OUTCOMES))
