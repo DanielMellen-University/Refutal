@@ -63,7 +63,10 @@ def summarize_findings(findings: list[Finding], *, advisory: bool = False,
     lines = ["Advisory report: counterexamples warn; operational errors still fail."] if advisory else []
     targets = sorted({finding.target for finding in findings})
     for target in targets:
-        lines.append(ascii(target))
+        rows = [finding for finding in findings if finding.target == target]
+        target_counts = Counter(finding.outcome for finding in rows)
+        summary = ", ".join(f"{target_counts[outcome]} {outcome}" for outcome in OUTCOMES)
+        lines.append(f"{ascii(target)} ({summary})")
         for finding in findings:
             if finding.target == target:
                 label = advisory_warning(finding) if advisory and finding.outcome == "counterexample" else (

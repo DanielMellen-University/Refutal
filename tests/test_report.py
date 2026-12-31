@@ -39,3 +39,16 @@ class ReportExplainLinkTests(unittest.TestCase):
         self.assertIn("explain: refutal explain results.json --check bounded", report)
         self.assertIn("explain: refutal explain results.json --check steady", report)
         self.assertNotIn("explain:", summarize_findings(outcomes))
+
+
+class ReportTargetCountTests(unittest.TestCase):
+    def test_target_heading_counts_its_outcomes(self):
+        outcomes = [
+            Finding("bounded", "example/demo", "counterexample", 1, {}, "observed_trace", 2,
+                    Violation(1, "capacity", "too big"), None),
+            Finding("steady", "example/demo", "proved", 1, {}, "observed_trace", 2, None, None),
+            Finding("later", "other/repo", "skipped", 0, {}, "not_run", 0, None, "not run"),
+        ]
+        report = summarize_findings(outcomes)
+        self.assertIn("'example/demo' (1 proved, 1 counterexample, 0 error, 0 skipped)", report)
+        self.assertIn("'other/repo' (0 proved, 0 counterexample, 0 error, 1 skipped)", report)
