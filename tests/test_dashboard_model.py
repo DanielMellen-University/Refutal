@@ -80,6 +80,30 @@ class DashboardModelTests(unittest.TestCase):
         self.assertIn("The trace recorded state 1 with 1 field.", sentences)
         self.assertIsNone(runs[0].witness_for(1))
 
+    def test_loads_witness_with_10000_states_without_refusing_run(self):
+        detail = "expected integer 'size' in [0, 9998], got 9999"
+        rows = [Finding("bounded", "example/demo", "counterexample", 1.5, {},
+                        "observed_trace", 10_000,
+                        Violation(9_999, "capacity", detail), None)]
+        with TemporaryDirectory() as tmp:
+            results = Path(tmp) / "results.json"
+            results.write_text(findings_json(rows) + "\n", encoding="utf-8")
+            witness = Path(tmp) / "witness.json"
+            witness.write_text(json.dumps({
+                "version": 1, "case": "bounded",
+                "checks": [{"name": "capacity", "field": "size",
+                            "rule": "integer_range", "minimum": 0, "maximum": 9998}],
+                "states": [{"size": index} for index in range(10_000)],
+                "violation": {"step": 9_999, "invariant": "capacity", "detail": detail},
+            }), encoding="utf-8")
+            runs = load_runs([results, witness])
+        attached = runs[0].witness_for(0)
+        self.assertIsNotNone(attached)
+        sentences = [step.sentence for step in attached.explanation.steps]
+        self.assertIn("9744 recorded states in between are omitted from this preview.",
+                      sentences)
+        self.assertIn("failed at recorded step 9999", sentences[-1])
+
     def test_refuses_unmatched_ambiguous_and_duplicate_witnesses(self):
         def witness_file(root, name="witness.json", detail="expected integer 'size' in [0, 1], got 2"):
             path = Path(root) / name
