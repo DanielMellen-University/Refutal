@@ -68,5 +68,12 @@ class DashboardPageTests(unittest.TestCase):
         self.assertIn("no counterexample to replay", replay_page(0, run(), 1))
 
 
+    def test_run_page_links_outcome_filters(self):
+        document = run_page(0, run(), outcome="counterexample")
+        self.assertIn('<a href="/run/0">all</a>', document)
+        self.assertIn('<a href="/run/0?outcome=proved">proved</a>', document)
+        self.assertIn("Showing counterexample checks only.", document)
+
+
 if __name__ == "__main__":
     unittest.main()

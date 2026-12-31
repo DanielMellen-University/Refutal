@@ -52,7 +52,15 @@ def run_page(run_index: int, run: SavedRun, outcome: str | None = None) -> str:
             "<table><tr><th>Check</th><th>Outcome</th><th>Scope</th>"
             "<th>Observed steps</th></tr>" + "".join(items) + "</table>"
         )
-    heading = f"<h1>{esc(run.name)}</h1><p>{esc(_counts(run))}</p>"
+    filters = " ".join(
+        f'<a href="/run/{run_index}?outcome={name}">{name}</a>' for name in OUTCOMES
+    )
+    heading = (
+        f"<h1>{esc(run.name)}</h1><p>{esc(_counts(run))}</p>"
+        f'<p>Show: <a href="/run/{run_index}">all</a> {filters}</p>'
+    )
+    if outcome is not None:
+        heading += f"<p>Showing {esc(outcome)} checks only.</p>"
     return page(run.name, heading + "".join(sections))
 
 
