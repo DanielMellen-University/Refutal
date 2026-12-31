@@ -26,3 +26,28 @@ def index_page(runs: tuple[SavedRun, ...]) -> str:
         + "</table>"
     )
     return page("Saved runs", body)
+
+
+def run_page(run_index: int, run: SavedRun, outcome: str | None = None) -> str:
+    """List one run's checks grouped by target, optionally filtered."""
+    shown = run.filtered(outcome)
+    sections = []
+    for target, rows in run.by_target():
+        visible = [row for row in rows if row in shown]
+        if not visible:
+            continue
+        items = []
+        for row in visible:
+            position = run.findings.index(row)
+            items.append(
+                f'<tr><td><a href="/run/{run_index}/check/{position}">{esc(row.check)}</a></td>'
+                f"<td>{badge(row.outcome)}</td><td>{esc(row.scope)}</td>"
+                f"<td>{row.observed_steps}</td></tr>"
+            )
+        sections.append(
+            f"<h2>{esc(target)}</h2>"
+            "<table><tr><th>Check</th><th>Outcome</th><th>Scope</th>"
+            "<th>Observed steps</th></tr>" + "".join(items) + "</table>"
+        )
+    heading = f"<h1>{esc(run.name)}</h1><p>{esc(_counts(run))}</p>"
+    return page(run.name, heading + "".join(sections))
