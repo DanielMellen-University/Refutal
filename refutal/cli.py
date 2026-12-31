@@ -9,6 +9,8 @@ from typing import BinaryIO
 
 from .advisory import RunMode, completed_exit
 from .config import ConfiguredCheck, read_config
+from .dashboard_model import load_runs
+from .dashboard_server import make_server
 from .evidence import findings_json, read_findings, run_config
 from .explain_file import open_evidence
 from .explain_result import explain_result, explanation_payload
@@ -67,6 +69,11 @@ def _parser() -> argparse.ArgumentParser:
 
     report = commands.add_parser("report", help="summarize saved JSON results by target")
     report.add_argument("file", type=Path)
+    serve = commands.add_parser("serve", help="serve a local dashboard over saved JSON results",
+                        description="Serve a local dashboard over saved JSON results, localhost only.")
+    serve.add_argument("files", nargs="+", type=Path, help="saved results files to list as runs, plus optional saved witness files matched to their counterexamples")
+    serve.add_argument("--host", default="127.0.0.1", help="numeric IPv4 loopback address to bind (default 127.0.0.1)")
+    serve.add_argument("--port", type=int, default=8765, help="port to bind (default 8765)")
     add_repo_arguments(commands.add_parser("repo", help="plan or check explicitly selected local projects"))
     return parser
 
@@ -76,6 +83,8 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "repo":
             return repository_command(args)
+        if args.command == "serve":
+            return _serve_command(args)
         if args.command in ("run", "list", "explain", "report"):
             return _configured_command(args)
         render = render_json if args.json else render_text
@@ -158,7 +167,7 @@ def _configured_command(args: argparse.Namespace) -> int:
             stream.write(payload)
         return 0
 
-    print(summarize_findings(read_findings(load_json(args.file))))
+    print(summarize_findings(read_findings(load_json(args.file)), source=str(args.file)))
     return 0
 
 
@@ -202,3 +211,18 @@ def _write_new_json(path: Path, text: str) -> None:
         raise InputError("output is too large to read back")
     with path.open("xb") as output:
         output.write(payload)
+
+
+def _serve_command(args: argparse.Namespace) -> int:
+    """Serve saved runs on localhost until interrupted. No external calls."""
+    runs = load_runs(args.files)
+    server = make_server(runs, host=args.host, port=args.port)
+    host, port = server.server_address[:2]
+    print(f"Refutal dashboard at http://{host}:{port}/ (Ctrl+C to stop)", flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        server.server_close()
+    return 0

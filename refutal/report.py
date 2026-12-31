@@ -1,5 +1,7 @@
 """Human-readable and versioned JSON reports."""
 
+import shlex
+
 from collections import Counter
 import json
 
@@ -34,6 +36,24 @@ def _one_line(value: str) -> str:
     return value.encode("unicode_escape").decode("ascii")
 
 
+def safe_command(parts: list[str]) -> str:
+    """Quote a command for display, or omit it when quoting is unfaithful.
+
+    A control character in an argument cannot be shown both safely and
+    faithfully in a copyable snippet: escaping it after quoting changes
+    the argument a shell would parse back. Omit the snippet instead.
+    """
+    if any(char < " " or "\x7f" <= char <= "\x9f"
+           for part in parts for char in part):
+        return "(command omitted: a name contains control characters)"
+    return shlex.join(parts)
+
+
+def explain_command(source: str, check: str) -> str:
+    """Read-only terminal command that prints one saved explanation."""
+    return safe_command(["refutal", "explain", source, "--check", check, "--stdout-only"])
+
+
 def explain_finding(finding: Finding) -> str:
     prefix = f"{ascii(finding.check)} on {ascii(finding.target)}"
     if finding.counterexample is not None:
@@ -56,17 +76,24 @@ def advisory_warning(finding: Finding) -> str:
     return "WARNING COUNTEREXAMPLE " + explain_finding(finding)
 
 
-def summarize_findings(findings: list[Finding], *, advisory: bool = False) -> str:
+def summarize_findings(findings: list[Finding], *, advisory: bool = False,
+                       source: str | None = None) -> str:
     lines = ["Advisory report: counterexamples warn; operational errors still fail."] if advisory else []
     targets = sorted({finding.target for finding in findings})
     for target in targets:
-        lines.append(ascii(target))
+        rows = [finding for finding in findings if finding.target == target]
+        target_counts = Counter(finding.outcome for finding in rows)
+        summary = ", ".join(f"{target_counts[outcome]} {outcome}" for outcome in OUTCOMES)
+        lines.append(f"{ascii(target)} ({summary})")
         for finding in findings:
             if finding.target == target:
                 label = advisory_warning(finding) if advisory and finding.outcome == "counterexample" else (
                     f"{finding.outcome.upper()} {explain_finding(finding)}"
                 )
                 lines.append(f"  {label}")
+                if source is not None:
+                    command = explain_command(source, finding.check)
+                    lines.append(f"    explain: {command}")
     counts = Counter(finding.outcome for finding in findings)
     lines.append("Summary: " + ", ".join(f"{counts[outcome]} {outcome}" for outcome in OUTCOMES))
     return "\n".join(lines)

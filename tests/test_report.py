@@ -26,3 +26,54 @@ class ReportTests(unittest.TestCase):
         self.assertLess(report.find("'a/repo'"), report.find("'z/repo'"))
         self.assertIn("all 2 observed steps", report)
         self.assertIn(r"not\nrun", report)
+
+
+class ReportExplainLinkTests(unittest.TestCase):
+    def test_summary_links_to_explanations_when_source_is_known(self):
+        outcomes = [
+            Finding("bounded", "example/demo", "counterexample", 1, {}, "observed_trace", 2,
+                    Violation(1, "capacity", "too big"), None),
+            Finding("steady", "example/demo", "proved", 1, {}, "observed_trace", 2, None, None),
+        ]
+        report = summarize_findings(outcomes, source="results.json")
+        self.assertIn("explain: refutal explain results.json --check bounded --stdout-only", report)
+        self.assertIn("explain: refutal explain results.json --check steady --stdout-only", report)
+        self.assertNotIn("explain:", summarize_findings(outcomes))
+
+
+class ReportTargetCountTests(unittest.TestCase):
+    def test_target_heading_counts_its_outcomes(self):
+        outcomes = [
+            Finding("bounded", "example/demo", "counterexample", 1, {}, "observed_trace", 2,
+                    Violation(1, "capacity", "too big"), None),
+            Finding("steady", "example/demo", "proved", 1, {}, "observed_trace", 2, None, None),
+            Finding("later", "other/repo", "skipped", 0, {}, "not_run", 0, None, "not run"),
+        ]
+        report = summarize_findings(outcomes)
+        self.assertIn("'example/demo' (1 proved, 1 counterexample, 0 error, 0 skipped)", report)
+        self.assertIn("'other/repo' (0 proved, 0 counterexample, 0 error, 1 skipped)", report)
+
+
+class ReportCommandSafetyTests(unittest.TestCase):
+    def test_explain_command_escapes_terminal_controls(self):
+        outcomes = [Finding("bad\x1b[31mname", "example/demo", "counterexample", 1, {},
+                            "observed_trace", 2, Violation(1, "capacity", "too big"), None)]
+        report = summarize_findings(outcomes, source="re\x07sults.json")
+        self.assertNotIn("\x1b", report)
+        self.assertNotIn("\x07", report)
+        self.assertIn(r"bad\x1b[31mname", report)
+        self.assertIn("command omitted", report)
+
+    def test_explain_command_omits_tab_filename_instead_of_misquoting_it(self):
+        import shlex
+
+        from refutal.report import explain_command
+
+        command = explain_command("my\tresults.json", "example check")
+        self.assertIn("command omitted", command)
+        self.assertNotIn("\\x09", command)
+        # A plain name still round-trips through POSIX shell parsing.
+        plain = explain_command("my results.json", "example check")
+        self.assertEqual(shlex.split(plain),
+                         ["refutal", "explain", "my results.json",
+                          "--check", "example check", "--stdout-only"])
