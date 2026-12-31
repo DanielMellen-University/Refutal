@@ -1,7 +1,8 @@
 from pathlib import Path
 import unittest
 
-from refutal.dashboard_model import SavedRun
+from refutal.dashboard_model import SavedRun, SavedWitness
+from refutal.explanation import Explanation, Step
 from refutal.dashboard_pages import check_page, explain_command, index_page, replay_page, run_page
 from refutal.evidence import Finding
 from refutal.runner import Violation
@@ -69,7 +70,22 @@ class DashboardPageTests(unittest.TestCase):
         document = replay_page(0, run(), 0)
         self.assertIn("Recorded failure at step 1 of 2", document)
         self.assertIn("failed at recorded step 1", document)
-        self.assertIn("refutal replay witness.json", document)
+        self.assertIn("No saved witness is associated", document)
+        self.assertIn("refutal serve results.json witness.json", document)
+
+    def test_pages_show_associated_witness_steps_and_replay_command(self):
+        base = run()
+        witness = SavedWitness(0, Path("queue-witness.json"), Explanation(
+            "Observed trace: bounded",
+            (Step("The trace recorded state 0 with 1 field."),
+             Step("The trace recorded state 1 with 1 field."),
+             Step("The check capacity failed at recorded step 1."))))
+        with_witness = SavedRun(base.source, base.findings, (witness,))
+        for document in (check_page(0, with_witness, 0), replay_page(0, with_witness, 0)):
+            self.assertIn("Saved witness steps: queue-witness.json", document)
+            self.assertIn("The trace recorded state 1 with 1 field.", document)
+            self.assertIn("No checker or target was executed.", document)
+        self.assertIn("refutal replay queue-witness.json", replay_page(0, with_witness, 0))
 
     def test_replay_page_without_counterexample(self):
         self.assertIn("no counterexample to replay", replay_page(0, run(), 1))

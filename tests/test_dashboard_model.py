@@ -55,6 +55,45 @@ class DashboardModelTests(unittest.TestCase):
         with self.assertRaises(InputError):
             run.finding(2)
 
+    def test_associates_saved_witness_with_its_counterexample(self):
+        with TemporaryDirectory() as tmp:
+            witness = Path(tmp) / "witness.json"
+            witness.write_text(json.dumps({
+                "version": 1, "case": "bounded",
+                "checks": [{"name": "capacity", "field": "size", "rule": "at_most", "value": 1}],
+                "states": [{"size": 1}, {"size": 2}],
+                "violation": {"step": 1, "invariant": "capacity", "detail": "too big"},
+            }), encoding="utf-8")
+            runs = load_runs([witness, saved(tmp)])
+        self.assertEqual(len(runs), 1)
+        attached = runs[0].witness_for(0)
+        self.assertIsNotNone(attached)
+        self.assertEqual(attached.name, "witness.json")
+        sentences = [step.sentence for step in attached.explanation.steps]
+        self.assertIn("The trace recorded state 0 with 1 field.", sentences)
+        self.assertIn("The trace recorded state 1 with 1 field.", sentences)
+        self.assertIsNone(runs[0].witness_for(1))
+
+    def test_refuses_unmatched_ambiguous_and_duplicate_witnesses(self):
+        def witness_file(root, name="witness.json", detail="too big"):
+            path = Path(root) / name
+            path.write_text(json.dumps({
+                "version": 1, "case": "bounded", "checks": [],
+                "states": [{"size": 1}, {"size": 2}],
+                "violation": {"step": 1, "invariant": "capacity", "detail": detail},
+            }), encoding="utf-8")
+            return path
+        with TemporaryDirectory() as tmp:
+            with self.assertRaises(InputError):
+                load_runs([saved(tmp), witness_file(tmp, detail="other failure")])
+            with self.assertRaises(InputError):
+                load_runs([witness_file(tmp)])
+            first, second = saved(tmp, "a.json"), saved(tmp, "b.json")
+            with self.assertRaises(InputError):
+                load_runs([first, second, witness_file(tmp)])
+            with self.assertRaises(InputError):
+                load_runs([first, witness_file(tmp), witness_file(tmp, "again.json")])
+
     def test_rejects_documents_that_are_not_saved_results(self):
         with TemporaryDirectory() as tmp:
             path = Path(tmp) / "witness.json"

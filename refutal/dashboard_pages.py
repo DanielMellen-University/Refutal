@@ -4,7 +4,7 @@ from .dashboard_html import badge, esc, page
 from .dashboard_model import SavedRun
 from .evidence import Finding, OUTCOMES
 from .explain_findings import from_finding
-from .report import explain_command as _explain_command
+from .report import explain_command as _explain_command, safe_command
 
 
 def _counts(run: SavedRun) -> str:
@@ -78,6 +78,20 @@ def _explanation_steps(row: Finding) -> str:
     return f"<h2>{esc(explanation.heading)}</h2><ol>{items}</ol>"
 
 
+def _witness_steps(run: SavedRun, position: int) -> str | None:
+    witness = run.witness_for(position)
+    if witness is None:
+        return None
+    items = "".join(
+        f"<li>{esc(step.sentence)}</li>" for step in witness.explanation.steps
+    )
+    return (
+        f"<h2>Saved witness steps: {esc(witness.name)}</h2><ol>{items}</ol>"
+        "<p>Steps are read from the saved witness file. "
+        "No checker or target was executed.</p>"
+    )
+
+
 def check_page(run_index: int, run: SavedRun, position: int) -> str:
     """Show one check, its outcome, and its plain-English explanation."""
     row = run.finding(position)
@@ -92,7 +106,8 @@ def check_page(run_index: int, run: SavedRun, position: int) -> str:
         )
     if row.reason:
         body.append(f"<p>{esc(row.reason)}</p>")
-    body.append(_explanation_steps(row))
+    witness_steps = _witness_steps(run, position)
+    body.append(witness_steps if witness_steps is not None else _explanation_steps(row))
     if row.counterexample is not None:
         body.append(
             f'<p><a class="button" href="/run/{run_index}/check/{position}/replay">'
@@ -112,9 +127,9 @@ def explain_command(run: SavedRun, row: Finding) -> str:
 def replay_page(run_index: int, run: SavedRun, position: int) -> str:
     """Replay a counterexample from saved evidence, step by step.
 
-    Saved results carry the recorded failure, not the witness inputs, so
-    this replays the explanation from the saved row and names the witness
-    command for a full replay. No checker or target is executed.
+    When a saved witness was associated with this check at load time,
+    its recorded steps are shown from the offline explain projectors.
+    No checker or target is executed.
     """
     row = run.finding(position)
     body = [f"<h1>Replay: {esc(row.check)}</h1>"]
@@ -127,11 +142,22 @@ def replay_page(run_index: int, run: SavedRun, position: int) -> str:
             f"observed steps: invariant <code>{esc(hit.invariant)}</code>: "
             f"{esc(hit.detail)}</p>"
         )
-        body.append(_explanation_steps(row))
-        body.append(
-            "<p>For a full witness replay, save a witness with "
-            "<code>refutal run --witness witness.json</code> and run "
-            "<code>refutal replay witness.json</code>.</p>"
-        )
+        witness = run.witness_for(position)
+        witness_steps = _witness_steps(run, position)
+        if witness is not None and witness_steps is not None:
+            body.append(witness_steps)
+            command = safe_command(["refutal", "replay", witness.name])
+            body.append(
+                f"<p>Replay this saved witness in a terminal: "
+                f"<code>{esc(command)}</code></p>"
+            )
+        else:
+            body.append(_explanation_steps(row))
+            body.append(
+                "<p>No saved witness is associated with this check. Pass the "
+                "witness file saved with these results to serve, for example "
+                "<code>refutal serve results.json witness.json</code>, to see "
+                "its recorded steps here.</p>"
+            )
     body.append(f'<p><a href="/run/{run_index}/check/{position}">Back to the check</a></p>')
     return page(f"Replay {row.check}", "".join(body))

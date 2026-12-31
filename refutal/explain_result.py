@@ -2,12 +2,18 @@
 
 from .evidence import read_findings
 from .explain_findings import from_finding
-from .explanation import render
+from .explanation import Explanation, render
 from .explain_witness import cbmc, fuzz, kani, observed, tlc, witness_header
 from .jsonio import InputError
 
 MAX_EXPLANATION_BYTES = 256 * 1024
 _PROJECTORS = {"observed": observed, "cbmc": cbmc, "kani": kani, "fuzz": fuzz, "tlc": tlc}
+
+
+def witness_explanation(raw: object) -> Explanation:
+    """Project one saved witness to steps, without replaying anything."""
+    kind, name, hit = witness_header(raw)
+    return _PROJECTORS[kind](raw, name, hit)
 
 
 def explain_result(raw: object, *, check: str | None = None) -> str:
