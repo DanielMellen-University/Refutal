@@ -1,5 +1,7 @@
 """Dashboard pages over saved runs. Rendering only, no checker execution."""
 
+import shlex
+
 from .dashboard_html import badge, esc, page
 from .dashboard_model import SavedRun
 from .evidence import Finding, OUTCOMES
@@ -75,5 +77,44 @@ def check_page(run_index: int, run: SavedRun, position: int) -> str:
     if row.reason:
         body.append(f"<p>{esc(row.reason)}</p>")
     body.append(_explanation_steps(row))
+    if row.counterexample is not None:
+        body.append(
+            f'<p><a href="/run/{run_index}/check/{position}/replay">'
+            "<button type=\"button\">Replay counterexample</button></a></p>"
+        )
+    body.append(f"<p>Explain in a terminal: <code>{esc(explain_command(run, row))}</code></p>")
     body.append(f'<p><a href="/run/{run_index}">Back to {esc(run.name)}</a></p>')
     return page(row.check, "".join(body))
+
+
+def explain_command(run: SavedRun, row: Finding) -> str:
+    """Terminal command that prints the same explanation offline."""
+    return shlex.join(["refutal", "explain", str(run.source), "--check", row.check])
+
+
+def replay_page(run_index: int, run: SavedRun, position: int) -> str:
+    """Replay a counterexample from saved evidence, step by step.
+
+    Saved results carry the recorded failure, not the witness inputs, so
+    this replays the explanation from the saved row and names the witness
+    command for a full replay. No checker or target is executed.
+    """
+    row = run.finding(position)
+    body = [f"<h1>Replay: {esc(row.check)}</h1>"]
+    if row.counterexample is None:
+        body.append("<p>This check has no counterexample to replay.</p>")
+    else:
+        hit = row.counterexample
+        body.append(
+            f"<p>Recorded failure at step {hit.step} of {row.observed_steps} "
+            f"observed steps: invariant <code>{esc(hit.invariant)}</code>: "
+            f"{esc(hit.detail)}</p>"
+        )
+        body.append(_explanation_steps(row))
+        body.append(
+            "<p>For a full witness replay, save a witness with "
+            "<code>refutal run --witness witness.json</code> and run "
+            "<code>refutal replay witness.json</code>.</p>"
+        )
+    body.append(f'<p><a href="/run/{run_index}/check/{position}">Back to the check</a></p>')
+    return page(f"Replay {row.check}", "".join(body))

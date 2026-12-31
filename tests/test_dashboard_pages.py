@@ -2,7 +2,7 @@ from pathlib import Path
 import unittest
 
 from refutal.dashboard_model import SavedRun
-from refutal.dashboard_pages import check_page, index_page, run_page
+from refutal.dashboard_pages import check_page, explain_command, index_page, replay_page, run_page
 from refutal.evidence import Finding
 from refutal.runner import Violation
 
@@ -48,6 +48,24 @@ class DashboardPageTests(unittest.TestCase):
         document = check_page(0, run(), 1)
         self.assertIn("PROVED", document)
         self.assertIn("pass within the reported scope", document)
+
+
+    def test_check_page_offers_replay_and_explain_command(self):
+        document = check_page(0, run(), 0)
+        self.assertIn('href="/run/0/check/0/replay"', document)
+        self.assertIn("Replay counterexample", document)
+        self.assertIn("refutal explain results.json --check bounded", document)
+        self.assertEqual(explain_command(run(), run().findings[1]),
+                         "refutal explain results.json --check steady")
+
+    def test_replay_page_replays_saved_counterexample(self):
+        document = replay_page(0, run(), 0)
+        self.assertIn("Recorded failure at step 1 of 2", document)
+        self.assertIn("failed at recorded step 1", document)
+        self.assertIn("refutal replay witness.json", document)
+
+    def test_replay_page_without_counterexample(self):
+        self.assertIn("no counterexample to replay", replay_page(0, run(), 1))
 
 
 if __name__ == "__main__":
