@@ -30,14 +30,32 @@ def make_server(runs: tuple[SavedRun, ...], host: str = "127.0.0.1",
         raise InputError(f"invalid port: {port}")
 
     class Handler(BaseHTTPRequestHandler):
-        def do_GET(self) -> None:
+        def _respond(self, *, head_only: bool = False) -> None:
             status, document = route(runs, self.path)
             payload = document.encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Content-Length", str(len(payload)))
             self.end_headers()
-            self.wfile.write(payload)
+            if not head_only:
+                self.wfile.write(payload)
+
+        def do_GET(self) -> None:
+            self._respond()
+
+        def do_HEAD(self) -> None:
+            self._respond(head_only=True)
+
+        def _method_not_allowed(self) -> None:
+            self.send_response(405)
+            self.send_header("Allow", "GET, HEAD")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+
+        do_POST = _method_not_allowed
+        do_PUT = _method_not_allowed
+        do_DELETE = _method_not_allowed
+        do_PATCH = _method_not_allowed
 
         def log_message(self, format: str, *args: object) -> None:
             pass

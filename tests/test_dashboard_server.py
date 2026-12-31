@@ -43,5 +43,26 @@ class DashboardServerTests(unittest.TestCase):
         self.assertIn("steady", body)
 
 
+    def test_head_and_read_only_methods(self):
+        server = make_server(runs(), port=0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            port = server.server_address[1]
+            for method, expected in (("HEAD", 200), ("POST", 405), ("DELETE", 405)):
+                connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+                connection.request(method, "/")
+                response = connection.getresponse()
+                body = response.read()
+                connection.close()
+                self.assertEqual(response.status, expected, method)
+                self.assertEqual(body, b"", method)
+                if expected == 405:
+                    self.assertEqual(response.getheader("Allow"), "GET, HEAD")
+        finally:
+            server.shutdown()
+            server.server_close()
+
+
 if __name__ == "__main__":
     unittest.main()
