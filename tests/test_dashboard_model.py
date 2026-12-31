@@ -12,7 +12,7 @@ from refutal.runner import Violation
 def saved(root, name="results.json"):
     rows = [
         Finding("bounded", "example/demo", "counterexample", 1.5, {}, "observed_trace", 2,
-                Violation(1, "capacity", "too big"), None),
+                Violation(1, "capacity", "expected integer 'size' in [0, 1], got 2"), None),
         Finding("steady", "example/demo", "proved", 0.5, {}, "observed_trace", 3, None, None),
     ]
     path = Path(root) / name
@@ -58,12 +58,18 @@ class DashboardModelTests(unittest.TestCase):
     def test_associates_saved_witness_with_its_counterexample(self):
         with TemporaryDirectory() as tmp:
             witness = Path(tmp) / "witness.json"
-            witness.write_text(json.dumps({
+            document = {
                 "version": 1, "case": "bounded",
-                "checks": [{"name": "capacity", "field": "size", "rule": "at_most", "value": 1}],
+                "checks": [{"name": "capacity", "field": "size", "rule": "integer_range",
+                            "minimum": 0, "maximum": 1}],
                 "states": [{"size": 1}, {"size": 2}],
-                "violation": {"step": 1, "invariant": "capacity", "detail": "too big"},
-            }), encoding="utf-8")
+                "violation": {"step": 1, "invariant": "capacity", "detail": "expected integer 'size' in [0, 1], got 2"},
+            }
+            # The fixture must be a witness replay actually accepts, so a
+            # wrong check, state, or detail fails here instead of attaching.
+            from refutal.witness import replay
+            self.assertEqual(replay(document).violation.detail, "expected integer 'size' in [0, 1], got 2")
+            witness.write_text(json.dumps(document), encoding="utf-8")
             runs = load_runs([witness, saved(tmp)])
         self.assertEqual(len(runs), 1)
         attached = runs[0].witness_for(0)
@@ -75,7 +81,7 @@ class DashboardModelTests(unittest.TestCase):
         self.assertIsNone(runs[0].witness_for(1))
 
     def test_refuses_unmatched_ambiguous_and_duplicate_witnesses(self):
-        def witness_file(root, name="witness.json", detail="too big"):
+        def witness_file(root, name="witness.json", detail="expected integer 'size' in [0, 1], got 2"):
             path = Path(root) / name
             path.write_text(json.dumps({
                 "version": 1, "case": "bounded", "checks": [],
