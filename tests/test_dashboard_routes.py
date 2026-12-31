@@ -31,6 +31,12 @@ class DashboardRouteTests(unittest.TestCase):
         self.assertNotIn(">bounded</a>", document)
         self.assertEqual(route(runs(), "/run/0?outcome=passed")[0], 400)
 
+    def test_malformed_targets_are_400(self):
+        for target in ("http://127.0.0.1/run/0", "//evil.example/run/0",
+                       "/run/0000000", "/run/0/check/0000000", "/run/0#frag",
+                       "\\run\\0", "/" + "x" * 3000):
+            self.assertEqual(route(runs(), target)[0], 400, target[:40])
+
     def test_unknown_pages_are_404(self):
         for target in ("/nope", "/run/9", "/run/0/check/9", "/run/x", "/run/0/check/0/nope"):
             self.assertEqual(route(runs(), target)[0], 404, target)

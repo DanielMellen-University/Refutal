@@ -36,7 +36,7 @@ class DashboardCliTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             result = invoke("serve", saved(tmp), "--host", "0.0.0.0", "--port", "0")
         self.assertEqual(result.returncode, 2)
-        self.assertIn("localhost only", result.stderr)
+        self.assertIn("numeric IPv4 loopback", result.stderr)
 
     def test_serve_rejects_missing_results_file(self):
         with TemporaryDirectory() as tmp:

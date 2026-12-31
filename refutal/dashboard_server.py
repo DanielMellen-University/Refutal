@@ -7,19 +7,33 @@ from .dashboard_model import SavedRun
 from .dashboard_routes import route
 from .jsonio import InputError
 
-LOOPBACK_HOSTS = ("127.0.0.1", "localhost", "::1")
-
-
 def require_loopback(host: str) -> str:
-    """Refuse any bind address that is not loopback."""
-    if host in LOOPBACK_HOSTS:
-        return host
+    """Accept only a canonical numeric IPv4 loopback bind address.
+
+    Hostnames are never resolved, and IPv6 is refused outright: the
+    server socket is IPv4, so accepting ::1 would promise a bind it
+    cannot make.
+    """
     try:
-        if ipaddress.ip_address(host).is_loopback:
-            return host
+        address = ipaddress.IPv4Address(host)
     except ValueError:
-        pass
-    raise InputError(f"dashboard binds to localhost only, not {host}")
+        address = None
+    if address is None or not address.is_loopback or str(address) != host:
+        raise InputError(
+            f"dashboard binds to a numeric IPv4 loopback address only "
+            f"(for example 127.0.0.1), not {host}"
+        )
+    return host
+
+
+def valid_authority(authority: str | None, host: str, port: int) -> bool:
+    """True when a request Host header names exactly the bound address."""
+    if authority is None:
+        return False
+    allowed = {f"{host}:{port}"}
+    if port == 80:
+        allowed.add(host)
+    return authority in allowed
 
 
 def make_server(runs: tuple[SavedRun, ...], host: str = "127.0.0.1",
@@ -31,7 +45,14 @@ def make_server(runs: tuple[SavedRun, ...], host: str = "127.0.0.1",
 
     class Handler(BaseHTTPRequestHandler):
         def _respond(self, *, head_only: bool = False) -> None:
-            status, document = route(runs, self.path)
+            bound_host, bound_port = self.server.server_address[:2]
+            authorities = self.headers.get_all("Host", [])
+            if len(authorities) != 1 or not valid_authority(
+                authorities[0], bound_host, bound_port
+            ):
+                status, document = 400, "<h1>Bad request</h1><p>Unknown host.</p>"
+            else:
+                status, document = route(runs, self.path)
             payload = document.encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "text/html; charset=utf-8")

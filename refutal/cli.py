@@ -72,7 +72,7 @@ def _parser() -> argparse.ArgumentParser:
     serve = commands.add_parser("serve", help="serve a local dashboard over saved JSON results",
                         description="Serve a local dashboard over saved JSON results, localhost only.")
     serve.add_argument("files", nargs="+", type=Path, help="saved results files to list as runs")
-    serve.add_argument("--host", default="127.0.0.1", help="loopback address to bind (default 127.0.0.1)")
+    serve.add_argument("--host", default="127.0.0.1", help="numeric IPv4 loopback address to bind (default 127.0.0.1)")
     serve.add_argument("--port", type=int, default=8765, help="port to bind (default 8765)")
     add_repo_arguments(commands.add_parser("repo", help="plan or check explicitly selected local projects"))
     return parser
