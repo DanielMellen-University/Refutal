@@ -82,5 +82,12 @@ class DashboardPageTests(unittest.TestCase):
         self.assertIn("No checks match.", run_page(0, run(), outcome="error"))
 
 
+    def test_duplicate_checks_link_to_their_own_positions(self):
+        row = run().findings[1]
+        document = run_page(0, SavedRun(Path("dup.json"), (row, row)))
+        self.assertIn('href="/run/0/check/0"', document)
+        self.assertIn('href="/run/0/check/1"', document)
+
+
 if __name__ == "__main__":
     unittest.main()

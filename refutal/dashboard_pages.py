@@ -39,12 +39,15 @@ def run_page(run_index: int, run: SavedRun, outcome: str | None = None) -> str:
     shown = run.filtered(outcome)
     sections = []
     for target, rows in run.by_target():
-        visible = [row for row in rows if row in shown]
+        visible = [
+            (position, row)
+            for position, row in enumerate(run.findings)
+            if row.target == target and row in shown
+        ]
         if not visible:
             continue
         items = []
-        for row in visible:
-            position = run.findings.index(row)
+        for position, row in visible:
             items.append(
                 f'<tr><td><a href="/run/{run_index}/check/{position}">{esc(row.check)}</a></td>'
                 f"<td>{badge(row.outcome)}</td><td>{esc(row.scope)}</td>"
