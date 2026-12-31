@@ -40,6 +40,9 @@ class DashboardServerTests(unittest.TestCase):
             server.server_close()
         self.assertEqual(response.status, 200)
         self.assertIn("text/html", response.getheader("Content-Type"))
+        self.assertIn("default-src 'none'", response.getheader("Content-Security-Policy"))
+        self.assertEqual(response.getheader("X-Content-Type-Options"), "nosniff")
+        self.assertEqual(response.getheader("Cache-Control"), "no-store")
         self.assertIn("steady", body)
 
 
