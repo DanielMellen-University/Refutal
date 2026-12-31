@@ -21,12 +21,15 @@ def index_page(runs: tuple[SavedRun, ...]) -> str:
             f'<tr><td><a href="/run/{index}">{esc(run.name)}</a></td>'
             f"<td>{len(run.findings)}</td><td>{esc(_counts(run))}</td></tr>"
         )
-    body = (
-        "<h1>Saved runs</h1>\n"
-        "<p>Results loaded from local files. Nothing here reruns a checker.</p>\n"
+    listing = (
         "<table><tr><th>Run</th><th>Checks</th><th>Outcomes</th></tr>"
         + "".join(rows)
         + "</table>"
+    ) if rows else "<p>No saved runs loaded.</p>"
+    body = (
+        "<h1>Saved runs</h1>\n"
+        "<p>Results loaded from local files. Nothing here reruns a checker.</p>\n"
+        + listing
     )
     return page("Saved runs", body)
 
@@ -61,6 +64,8 @@ def run_page(run_index: int, run: SavedRun, outcome: str | None = None) -> str:
     )
     if outcome is not None:
         heading += f"<p>Showing {esc(outcome)} checks only.</p>"
+    if not sections:
+        heading += "<p>No checks match.</p>"
     return page(run.name, heading + "".join(sections))
 
 

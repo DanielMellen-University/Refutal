@@ -75,5 +75,12 @@ class DashboardPageTests(unittest.TestCase):
         self.assertIn("Showing counterexample checks only.", document)
 
 
+    def test_empty_dashboard_states(self):
+        self.assertIn("No saved runs loaded.", index_page(()))
+        empty = SavedRun(Path("empty.json"), ())
+        self.assertIn("No checks match.", run_page(0, empty))
+        self.assertIn("No checks match.", run_page(0, run(), outcome="error"))
+
+
 if __name__ == "__main__":
     unittest.main()
