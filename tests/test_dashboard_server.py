@@ -1,11 +1,14 @@
 import http.client
+import json
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import threading
 import unittest
 
-from refutal.dashboard_model import SavedRun
+from refutal.dashboard_model import SavedRun, load_runs
 from refutal.dashboard_server import make_server, require_loopback, valid_authority
-from refutal.evidence import Finding
+from refutal.evidence import Finding, findings_json
+from refutal.runner import Violation
 from refutal.jsonio import InputError
 
 
@@ -78,6 +81,45 @@ class DashboardServerTests(unittest.TestCase):
         self.assertEqual(response.getheader("Cache-Control"), "no-store")
         self.assertIn("steady", body)
 
+
+    def test_serves_saved_witness_steps_over_http(self):
+        detail = "expected integer 'size' in [0, 1], got 2"
+        with TemporaryDirectory() as tmp:
+            results = Path(tmp) / "results.json"
+            results.write_text(findings_json([
+                Finding("bounded", "example/demo", "counterexample", 1.5, {},
+                        "observed_trace", 2, Violation(1, "capacity", detail), None),
+            ]) + "\n", encoding="utf-8")
+            witness = Path(tmp) / "witness.json"
+            witness.write_text(json.dumps({
+                "version": 1, "case": "bounded",
+                "checks": [{"name": "capacity", "field": "size", "rule": "integer_range",
+                            "minimum": 0, "maximum": 1}],
+                "states": [{"size": 1}, {"size": 2}],
+                "violation": {"step": 1, "invariant": "capacity", "detail": detail},
+            }), encoding="utf-8")
+            served = load_runs([results, witness])
+        server = make_server(served, port=0)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            bodies = {}
+            for path in ("/run/0/check/0", "/run/0/check/0/replay"):
+                connection = http.client.HTTPConnection(
+                    "127.0.0.1", server.server_address[1], timeout=5)
+                connection.request("GET", path)
+                response = connection.getresponse()
+                bodies[path] = (response.status, response.read().decode("utf-8"))
+                connection.close()
+        finally:
+            server.shutdown()
+            server.server_close()
+        for path, (status, body) in bodies.items():
+            self.assertEqual(status, 200, path)
+            self.assertIn("The trace recorded state 0 with 1 field.", body, path)
+            self.assertIn("The trace recorded state 1 with 1 field.", body, path)
+            self.assertIn("failed at recorded step 1", body, path)
+        self.assertIn("refutal replay witness.json", bodies["/run/0/check/0/replay"][1])
 
     def test_head_and_read_only_methods(self):
         server = make_server(runs(), port=0)
