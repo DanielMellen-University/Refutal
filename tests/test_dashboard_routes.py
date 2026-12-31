@@ -38,7 +38,8 @@ class DashboardRouteTests(unittest.TestCase):
             self.assertEqual(route(runs(), target)[0], 400, target[:40])
 
     def test_unknown_pages_are_404(self):
-        for target in ("/nope", "/run/9", "/run/0/check/9", "/run/x", "/run/0/check/0/nope"):
+        for target in ("/nope", "/run/9", "/run/0/check/9", "/run/x", "/run/0/check/0/nope",
+                       "/run/\u00b2", "/run/0/check/1\u00b2", "/run/\u0661\u0662"):
             self.assertEqual(route(runs(), target)[0], 404, target)
 
 

@@ -17,7 +17,8 @@ MAX_ID_DIGITS = 6
 
 
 def _bounded_id(segment: str) -> bool:
-    return segment.isdigit() and len(segment) <= MAX_ID_DIGITS
+    # ASCII digits only: str.isdigit also accepts forms int() rejects.
+    return segment.isascii() and segment.isdigit() and len(segment) <= MAX_ID_DIGITS
 
 
 def route(runs: tuple[SavedRun, ...], target: str) -> tuple[int, str]:
@@ -34,7 +35,8 @@ def route(runs: tuple[SavedRun, ...], target: str) -> tuple[int, str]:
     if parts.scheme or parts.netloc or parts.fragment:
         return 400, page("Bad request", "<h1>Bad request</h1><p>Malformed path.</p>")
     segments = [segment for segment in parts.path.split("/") if segment]
-    if any(segment.isdigit() and len(segment) > MAX_ID_DIGITS for segment in segments):
+    if any(_bounded_id(segment) is False and segment.isascii() and segment.isdigit()
+           for segment in segments):
         return 400, page("Bad request", "<h1>Bad request</h1><p>Malformed path.</p>")
     try:
         if not segments:
