@@ -15,6 +15,9 @@ th, td { border: 1px solid #ccc; padding: 0.4rem 0.6rem; text-align: left; }
 .skipped { color: #5f6368; }
 code { background: #f1f3f4; padding: 0.1rem 0.3rem; border-radius: 0.25rem; }
 nav { margin-bottom: 1rem; }
+a.button { display: inline-block; padding: 0.4rem 0.9rem; border: 1px solid #0b5394;
+           border-radius: 0.25rem; text-decoration: none; font-weight: 600; }
+a.button:focus-visible { outline: 3px solid #0b5394; outline-offset: 2px; }
 """.strip()
 
 

@@ -95,8 +95,8 @@ def check_page(run_index: int, run: SavedRun, position: int) -> str:
     body.append(_explanation_steps(row))
     if row.counterexample is not None:
         body.append(
-            f'<p><a href="/run/{run_index}/check/{position}/replay">'
-            "<button type=\"button\">Replay counterexample</button></a></p>"
+            f'<p><a class="button" href="/run/{run_index}/check/{position}/replay">'
+            "Replay counterexample</a></p>"
         )
     body.append(f"<p>Explain in a terminal: <code>{esc(explain_command(run, row))}</code></p>")
     body.append(f'<p><a href="/run/{run_index}">Back to {esc(run.name)}</a></p>')

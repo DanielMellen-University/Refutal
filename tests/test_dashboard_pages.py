@@ -52,7 +52,9 @@ class DashboardPageTests(unittest.TestCase):
 
     def test_check_page_offers_replay_and_explain_command(self):
         document = check_page(0, run(), 0)
-        self.assertIn('href="/run/0/check/0/replay"', document)
+        self.assertIn('<a class="button" href="/run/0/check/0/replay">'
+                      "Replay counterexample</a>", document)
+        self.assertNotIn("<button", document)
         self.assertIn("Replay counterexample", document)
         self.assertIn("refutal explain results.json --check bounded", document)
         self.assertEqual(explain_command(run(), run().findings[1]),
