@@ -146,7 +146,8 @@ unobserved states. Skipped checks were not verified.
 Configuration, invocation, authorization, and I/O errors still return
 nonzero, including an error result alongside a real counterexample.
 `--warn-only` is intentionally incompatible with `--strict` and the
-`--allow-cbmc`, `--allow-kani` and `--allow-tlc` native checker flags.
+`--allow-cbmc`, `--allow-kani`, `--allow-tlc` and `--allow-fuzz`
+native checker flags.
 The default and strict execution modes are unchanged. `--json` and
 `--output` keep the existing schema and actual outcomes.
 
