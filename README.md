@@ -128,6 +128,14 @@ flowchart TD
     OUT --> READ
 ```
 
+The package is plain Python with one module per concern and no runtime
+dependencies. `cli.py` parses commands and prints results; `config.py`
+loads and bounds the suite and manifest inputs. Each native adapter is
+split the same way, for example `cbmc_source.py`, `cbmc_run.py`,
+`cbmc_verdict.py` and `cbmc_witness.py`, so pinning, running, judging
+and witness writing stay separate. Saved evidence is read back by the
+`explain_*` and `dashboard_*` modules, which never rerun a checker.
+
 ## Configuration and results
 
 A `refutal.toml` has `version = 1`, one or more `[[targets]]` tables with
