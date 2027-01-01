@@ -1,8 +1,6 @@
 # Releasing Refutal
 
-Release preparation and publishing are separate steps. Builders
-prepare a release-prep pull request; only the publisher creates the
-version tag and the GitHub release.
+A maintainer checklist for preparing and publishing a release.
 
 ## Prepare
 
@@ -20,12 +18,11 @@ version tag and the GitHub release.
 
    Record any environment-only failures, such as a missing native
    checker, instead of claiming they passed.
-4. Open the pull request from a prefixed branch with at least 20
-   real commits. Merge normally, never squash, only after green CI
-   on the exact head and an independent PASS on that head.
+4. Review the release diff, then merge it once CI passes on the
+   pull request.
 
 ## Publish
 
-The publisher tags the merged release commit `v<version>`, creates
-the GitHub release from the changelog section, and verifies the tag
-points at the merge commit. Builders do not tag or publish.
+Tag the merged release commit `v<version>`, create the GitHub
+release from the changelog section for that version, and verify
+the tag points at the merge commit.
