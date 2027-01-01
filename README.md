@@ -590,5 +590,7 @@ installed, so a green local run without CBMC, Kani or TLC means those
 paths were skipped, not verified. See [CONTRIBUTING.md](CONTRIBUTING.md)
 before sending changes.
 
-License: [MIT](LICENSE). Release history: [CHANGELOG.md](CHANGELOG.md).
+## License
+
+[MIT](LICENSE). Release history: [CHANGELOG.md](CHANGELOG.md).
 
