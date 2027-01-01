@@ -112,6 +112,10 @@ release tag is the install.
 | `serve` | Serve the local dashboard over saved results. |
 | `repo` | Plan or check an explicitly selected local project. |
 
+`refutal --version` prints the version, and every command accepts
+`--help`. Commands that read saved evidence (`report`, `explain`,
+`replay`, `serve`) never rerun a checker or a target.
+
 ## Examples
 
 Every example under [examples/](examples/README.md) is synthetic and
