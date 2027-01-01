@@ -38,6 +38,14 @@ the recorded failure. Replay evaluates it again without the original
 files. It does not rerun a target application. The `serve` command keeps
 running until you stop it; the others finish on their own.
 
+![Terminal output from the queue example: one proved check, one
+counterexample at step 2, and a replay of the saved
+witness](docs/demo.png)
+
+The screenshot is the real output of `list`, `run` and `replay` on the
+queue example. Regenerate it with `python docs/render_demo.py` (needs
+Pillow; Refutal itself does not).
+
 ## Install
 
 Refutal 1.0.0 needs Python 3.11 or later and no runtime packages.
