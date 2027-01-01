@@ -4,9 +4,17 @@
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/DanielMellen-University/Refutal)](https://github.com/DanielMellen-University/Refutal/releases)
 
-Refutal runs named invariants against recorded states and reports the first
-counterexample in each trace. It needs Python 3.11+ and no runtime packages.
-It checks what the trace contains; a pass is **not** a proof about all
+Refutal checks rules you name, such as "this queue never holds more than
+three items", against recorded program states and against small pinned
+models. When a rule breaks, it reports the first step that broke it and
+saves a witness file you can replay later without the original program.
+That makes a failure easy to hand to someone else: they can rerun the
+evidence, not the whole setup.
+
+The current release is
+[v1.0.0](https://github.com/DanielMellen-University/Refutal/releases/tag/v1.0.0).
+Refutal needs Python 3.11 or later and no runtime packages. It checks
+what the trace or model contains; a pass is **not** a proof about all
 executions.
 
 From the repository root:
