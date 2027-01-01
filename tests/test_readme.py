@@ -21,6 +21,15 @@ class ReadmeTests(unittest.TestCase):
         self.assertEqual(demo.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
         self.assertIn("](docs/demo.png)", README)
 
+    def test_architecture_diagram_and_quick_start_are_present(self):
+        self.assertIn("```mermaid", README)
+        self.assertIn("## Architecture", README)
+        for command in ("python -m refutal list",
+                        "python -m refutal run --output results.json",
+                        "python -m refutal replay queue-witness.json"):
+            with self.subTest(command=command):
+                self.assertIn(command, README)
+
 
 if __name__ == "__main__":
     unittest.main()
