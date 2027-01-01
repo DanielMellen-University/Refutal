@@ -91,8 +91,13 @@ refutal --version
 That installs the `refutal` command. Without installing, run
 `python -m refutal` from the repository root instead. Run from the
 repository root for the demo files, and use
-`--config path/to/refutal.toml` to point at another suite. Release
-history is in [CHANGELOG.md](CHANGELOG.md).
+`--config path/to/refutal.toml` to point at another suite.
+
+Releases are published on GitHub, currently
+[v1.0.0](https://github.com/DanielMellen-University/Refutal/releases/tag/v1.0.0),
+and the release history is in [CHANGELOG.md](CHANGELOG.md). There is no
+separate package index install to keep in sync; a checkout of the
+release tag is the install.
 
 ## Commands
 
