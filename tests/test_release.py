@@ -22,6 +22,26 @@ class ReleaseTests(unittest.TestCase):
         self.assertIn(f'version = "{refutal.__version__}"', text)
         self.assertEqual(refutal.__version__, "1.0.0")
 
+    def test_example_suites_list_without_native_tools(self):
+        expected = {
+            "cbmc": ["sample-pass", "sample-fail"],
+            "kani": ["sample"],
+            "tla": ["sample-pass", "sample-fail"],
+            "fuzz": ["python-crash", "python-safe", "c-crash",
+                     "c-libfuzzer-crash", "rust-crash"],
+        }
+        for name, checks in expected.items():
+            with self.subTest(example=name):
+                config = ROOT / "examples" / name / "refutal.toml"
+                result = subprocess.run(
+                    [sys.executable, "-m", "refutal", "list",
+                     "--config", str(config)],
+                    capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                for check in checks:
+                    self.assertIn(f"'{check}'", result.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
