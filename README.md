@@ -17,7 +17,9 @@ Refutal needs Python 3.11 or later and no runtime packages. It checks
 what the trace or model contains; a pass is **not** a proof about all
 executions.
 
-From the repository root:
+## Quick start
+
+From the repository root, with nothing installed:
 
 ```sh
 python -m refutal list
@@ -28,10 +30,13 @@ python -m refutal explain results.json --check queue-counterexample
 python -m refutal replay queue-witness.json
 ```
 
-The sample runs only synthetic local traces. The queue exceeds capacity at
-step 2 in the second check. Its witness includes steps 0–2, the rules and the
-recorded failure. Replay evaluates it again without the original files.
-It does not rerun a target application.
+The sample runs only synthetic local traces. Expect one proved check
+(`queue-safe`) and one counterexample (`queue-counterexample`): the queue
+exceeds capacity at step 2 in the second check, so the run still exits 0
+unless you add `--strict`. Its witness includes steps 0-2, the rules and
+the recorded failure. Replay evaluates it again without the original
+files. It does not rerun a target application. The `serve` command keeps
+running until you stop it; the others finish on their own.
 
 ## Install
 
