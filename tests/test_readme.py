@@ -30,6 +30,21 @@ class ReadmeTests(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertIn(command, README)
 
+    def test_readme_avoids_hype_and_em_dashes(self):
+        lowered = README.lower()
+        for word in ("seamless", "leverage", "cutting-edge",
+                     "revolutionary", "game-changing", "effortless",
+                     "supercharge", "world-class"):
+            with self.subTest(word=word):
+                self.assertNotIn(word, lowered)
+        self.assertNotIn("\u2014", README)
+
+    def test_development_section_comes_after_the_adapters(self):
+        self.assertLess(README.index("## Fuzzing reviewed harnesses"),
+                        README.index("## Development"))
+        self.assertLess(README.index("## Development"),
+                        README.index("## License"))
+
 
 if __name__ == "__main__":
     unittest.main()
