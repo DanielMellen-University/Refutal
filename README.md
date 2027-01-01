@@ -107,6 +107,27 @@ history is in [CHANGELOG.md](CHANGELOG.md).
 | `serve` | Serve the local dashboard over saved results. |
 | `repo` | Plan or check an explicitly selected local project. |
 
+## Architecture
+
+```mermaid
+flowchart TD
+    CLI["refutal/cli.py<br/>commands: list, run, check, report,<br/>explain, replay, serve, repo"]
+    CFG["refutal/config.py<br/>refutal.toml suites and<br/>JSON manifests"]
+    TRACE["Trace checks<br/>refutal/invariants.py, runner.py"]
+    NATIVE["Opt-in native adapters<br/>cbmc_*, kani_*, tlc_*, fuzz_*"]
+    REPO["Repository adapters<br/>repo_*.py, pinned local checkouts"]
+    OUT["Results and witnesses<br/>report.py, evidence.py, witness.py"]
+    READ["Offline readers<br/>explain_*.py, dashboard_*.py"]
+    CLI --> CFG
+    CFG --> TRACE
+    CFG --> NATIVE
+    CLI --> REPO
+    TRACE --> OUT
+    NATIVE --> OUT
+    REPO --> OUT
+    OUT --> READ
+```
+
 ## Configuration and results
 
 A `refutal.toml` has `version = 1`, one or more `[[targets]]` tables with
