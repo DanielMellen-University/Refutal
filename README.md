@@ -7,9 +7,12 @@
 Refutal checks rules you name, such as "this queue never holds more than
 three items", against recorded program states and against small pinned
 models. When a rule breaks, it reports the first step that broke it and
-saves a witness file you can replay later without the original program.
-That makes a failure easy to hand to someone else: they can rerun the
-evidence, not the whole setup.
+saves a witness file. Trace and captured checker witnesses replay
+offline, without the original program. A fuzz witness is different:
+replaying it rebuilds the embedded reviewed harness and reruns the
+stored input, so only replay fuzz witnesses you trust. The disposable
+scratch directory used for that rebuild is not an operating-system
+sandbox.
 
 The current release is
 [v1.0.0](https://github.com/DanielMellen-University/Refutal/releases/tag/v1.0.0).
@@ -40,8 +43,10 @@ executions.
 - Runs opt-in native checkers on pinned local models: CBMC for C, Kani
   for Rust, TLC for TLA+, and fuzzing for reviewed harnesses. They never
   run unless you pass the matching `--allow-*` flag.
-- Saves the first failure as a witness file and replays it offline,
-  without rerunning a checker or a target program.
+- Saves the first failure as a witness file. Trace and captured checker
+  witnesses replay offline; a fuzz witness rebuilds and reruns its
+  embedded reviewed harness and input, so replay only trusted fuzz
+  witnesses.
 - Explains saved results in plain numbered steps, and serves a local
   dashboard over saved results and witnesses.
 - Plans and checks a small set of curated local repositories from a
@@ -125,13 +130,17 @@ want a checkout. The release history is in [CHANGELOG.md](CHANGELOG.md).
 | `check` | Run cases from a direct JSON manifest. |
 | `report` | Summarize saved JSON results by target. |
 | `explain` | Explain saved results or a witness, offline. |
-| `replay` | Reproduce a recorded witness without source files. |
+| `replay` | Reproduce a recorded witness; fuzz witnesses rebuild and rerun the reviewed harness. |
 | `serve` | Serve the local dashboard over saved results. |
 | `repo` | Plan or check an explicitly selected local project. |
 
 `refutal --version` prints the version, and every command accepts
-`--help`. Commands that read saved evidence (`report`, `explain`,
-`replay`, `serve`) never rerun a checker or a target.
+`--help`. `report`, `explain` and `serve` read saved evidence offline
+and never rerun a checker or a target. `replay` is offline for trace
+and captured checker witnesses, but a fuzz witness rebuilds and reruns
+its embedded reviewed harness and input; only replay fuzz witnesses
+you trust, because the disposable scratch directory is not an
+operating-system sandbox.
 
 ## Examples
 
