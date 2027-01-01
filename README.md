@@ -17,6 +17,22 @@ Refutal needs Python 3.11 or later and no runtime packages. It checks
 what the trace or model contains; a pass is **not** a proof about all
 executions.
 
+## What it does
+
+- Checks recorded JSON traces against named rules: a field is present,
+  equals a value, stays in an integer range, or never decreases.
+- Runs opt-in native checkers on pinned local models: CBMC for C, Kani
+  for Rust, TLC for TLA+, and fuzzing for reviewed harnesses. They never
+  run unless you pass the matching `--allow-*` flag.
+- Saves the first failure as a witness file and replays it offline,
+  without rerunning a checker or a target program.
+- Explains saved results in plain numbered steps, and serves a local
+  dashboard over saved results and witnesses.
+- Plans and checks a small set of curated local repositories from a
+  reviewed source pin, in disposable scratch space.
+- Writes versioned JSON results with an honest outcome per check:
+  `proved`, `counterexample`, `error` or `skipped`.
+
 ## Quick start
 
 From the repository root, with nothing installed:
