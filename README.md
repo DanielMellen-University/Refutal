@@ -169,6 +169,20 @@ files, keep action pins reviewed, and keep the summary path in the
 runner-owned directory. See [GitHub's secure-use reference](https://docs.github.com/en/actions/reference/security/secure-use).
 
 
+## Checkers at a glance
+
+| Adapter | Input | Opt-in | Missing tool |
+| --- | --- | --- | --- |
+| `trace` | Recorded JSON states | none | n/a |
+| `cbmc` | Pinned standalone C model | `--allow-cbmc` | `skipped` |
+| `kani` | Pinned standalone Rust model | `--allow-kani` | `skipped` |
+| `tla` | Pinned TLA+ model and config | `--allow-tlc` | `skipped` |
+| `fuzz` | Pinned reviewed harness | `--allow-fuzz` | `skipped` |
+
+Native checkers never run by default, never download tools, and a
+skip is never reported as a proof. Each adapter section below states
+its exact bounds and what a completed result does and does not cover.
+
 ## Trace and direct JSON manifest v1
 
 The lower-level `check` command also accepts a direct UTF-8 JSON manifest with `version: 1` and an ordered `cases` array.
