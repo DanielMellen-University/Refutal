@@ -124,13 +124,15 @@ not a proven root cause or a new verification result.
 
 | Outcome | Meaning | Exit code |
 | --- | --- | --- |
-| `proved` | The supplied trace or bounded model satisfied the rules. | 0 |
+| `proved` | The supplied trace or bounded model satisfied the rules; with scope `fuzz_campaign` it means only that no crash was found, which is not a proof. | 0 |
 | `counterexample` | A recorded violation was found. | 0, or 1 with `--strict` |
 | `skipped` | The check did not run, for example a missing tool. | 0 |
 | `error` | Invalid input or an execution failure. | 2 |
 
-A `proved` outcome names its scope, such as `observed_trace` or
-`bounded_tlc_model`. It never claims more than that scope covers.
+A `proved` outcome names its scope, such as `observed_trace`,
+`bounded_tlc_model` or `fuzz_campaign`. It never claims more than
+that scope covers; in particular, a fuzz campaign that finds no
+crash is not a proof.
 
 ## Optional advisory PR reports
 
