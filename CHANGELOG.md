@@ -33,3 +33,11 @@ model, bound and assumptions; it is not a proof about all executions.
   where native checkers were not run.
 - Synthetic examples for the queue trace, CBMC, Kani, TLC and fuzz
   adapters under `examples/`.
+
+### Notes
+
+- Native checker results depend on locally installed tools. Where a
+  checker was not run, Refutal reports `skipped` and the findings
+  reports claim no proof and no target bug.
+- The dashboard serves saved evidence only. It binds to loopback,
+  makes no external network calls, and never reruns a checker.
