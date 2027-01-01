@@ -54,6 +54,28 @@ class ReleaseTests(unittest.TestCase):
         changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
         self.assertIn(f"## [{refutal.__version__}]", changelog)
 
+    def test_release_docs_keep_replay_and_outcome_claims_precise(self):
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn("replay offline", changelog)
+        self.assertIn("fuzz replay", changelog)
+        self.assertIn("rebuilds the saved harness", changelog)
+
+        readme = (ROOT / "README.md").read_text(encoding="utf-8")
+        outcome_row = next(
+            line for line in readme.splitlines()
+            if line.startswith("| `proved` |")
+        )
+        self.assertIn("fuzz_campaign", outcome_row)
+        self.assertIn("no crash was found", outcome_row)
+        self.assertIn("not a proof", outcome_row)
+
+        warn_only = readme.split("intentionally incompatible", 1)[1]
+        warn_only = warn_only.split("\n\n", 1)[0]
+        for flag in ("--strict", "--allow-cbmc", "--allow-kani",
+                     "--allow-tlc", "--allow-fuzz"):
+            with self.subTest(flag=flag):
+                self.assertIn(flag, warn_only)
+
 
 if __name__ == "__main__":
     unittest.main()
