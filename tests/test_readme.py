@@ -39,6 +39,37 @@ class ReadmeTests(unittest.TestCase):
                 self.assertNotIn(word, lowered)
         self.assertNotIn("\u2014", README)
 
+    def test_summary_copy_qualifies_replay_and_input_routes(self):
+        # Fuzz replay executes the embedded harness; summaries must not
+        # imply every witness replay is passive.
+        self.assertIn("Trace and captured checker witnesses replay\n"
+                      "offline", README)
+        self.assertIn("replaying it rebuilds the embedded reviewed "
+                      "harness and reruns the\nstored input", README)
+        self.assertIn("only replay fuzz witnesses you trust", README)
+        self.assertIn("not an operating-system\nsandbox", README)
+        self.assertIn("a fuzz witness rebuilds and reruns its\n"
+                      "  embedded reviewed harness and input", README)
+        self.assertIn("`replay` is offline for trace", README)
+        self.assertNotIn("replays it offline,\n  without rerunning",
+                         README)
+        self.assertNotIn("(`report`, `explain`,\n`replay`, `serve`)",
+                         README)
+        # config.py owns TOML suites; direct JSON manifests go through
+        # suite.run_manifest and manifest.read_manifest.
+        self.assertIn("refutal.toml suites (TOML and", README)
+        self.assertIn("refutal/suite.py run_manifest", README)
+        self.assertIn("direct JSON manifests", README)
+        self.assertIn("`suite.run_manifest`, which reads the manifest "
+                      "with\n`manifest.read_manifest`", README)
+        self.assertNotIn("refutal.toml suites and<br/>JSON manifests",
+                         README)
+        # Quick start: serve is long-running, so it comes after replay.
+        self.assertLess(
+            README.index("python -m refutal replay queue-witness.json"),
+            README.index("python -m refutal serve results.json "
+                         "queue-witness.json"))
+
     def test_development_section_comes_after_the_adapters(self):
         self.assertLess(README.index("## Fuzzing reviewed harnesses"),
                         README.index("## Development"))
