@@ -581,7 +581,14 @@ opt in only for trusted harnesses.
 
 ```sh
 python -m unittest discover -s tests -v
+python -m ruff check .
 ```
+
+The test suite is the same one CI runs on Linux and Windows with Python
+3.11 and 3.12. Native fixture tests skip when their tool is not
+installed, so a green local run without CBMC, Kani or TLC means those
+paths were skipped, not verified. See [CONTRIBUTING.md](CONTRIBUTING.md)
+before sending changes.
 
 License: [MIT](LICENSE). Release history: [CHANGELOG.md](CHANGELOG.md).
 
