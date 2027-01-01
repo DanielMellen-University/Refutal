@@ -1,25 +1,104 @@
 # Refutal
 
-Refutal runs named invariants against recorded states and reports the first
-counterexample in each trace. It needs Python 3.11+ and no runtime packages.
-It checks what the trace contains; a pass is **not** a proof about all
+[![CI](https://github.com/DanielMellen-University/Refutal/actions/workflows/ci.yml/badge.svg)](https://github.com/DanielMellen-University/Refutal/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/DanielMellen-University/Refutal)](https://github.com/DanielMellen-University/Refutal/releases)
+
+Refutal checks rules you name, such as "this queue never holds more than
+three items", against recorded program states and against small pinned
+models. When a rule breaks, it reports the first step that broke it and
+saves a witness file. Trace and captured checker witnesses replay
+offline, without the original program. A fuzz witness is different:
+replaying it rebuilds the embedded reviewed harness and reruns the
+stored input, so only replay fuzz witnesses you trust. The disposable
+scratch directory used for that rebuild is not an operating-system
+sandbox.
+
+The current release is
+[v1.0.0](https://github.com/DanielMellen-University/Refutal/releases/tag/v1.0.0).
+Refutal needs Python 3.11 or later and no runtime packages. It checks
+what the trace or model contains; a pass is **not** a proof about all
 executions.
 
-From the repository root:
+## Contents
+
+- [What it does](#what-it-does)
+- [Limits](#limits)
+- [Quick start](#quick-start)
+- [Install](#install)
+- [Commands](#commands)
+- [Examples](#examples)
+- [Architecture](#architecture)
+- [Configuration and results](#configuration-and-results)
+- [Outcomes and exit codes](#outcomes-and-exit-codes)
+- [Checkers at a glance](#checkers-at-a-glance)
+- [Findings overview](#findings-overview)
+- [Development](#development)
+- [License](#license)
+
+## What it does
+
+- Checks recorded JSON traces against named rules: a field is present,
+  equals a value, stays in an integer range, or never decreases.
+- Runs opt-in native checkers on pinned local models: CBMC for C, Kani
+  for Rust, TLC for TLA+, and fuzzing for reviewed harnesses. They never
+  run unless you pass the matching `--allow-*` flag.
+- Saves the first failure as a witness file. Trace and captured checker
+  witnesses replay offline; a fuzz witness rebuilds and reruns its
+  embedded reviewed harness and input, so replay only trusted fuzz
+  witnesses.
+- Explains saved results in plain numbered steps, and serves a local
+  dashboard over saved results and witnesses.
+- Plans and checks a small set of curated local repositories from a
+  reviewed source pin, in disposable scratch space.
+- Writes versioned JSON results with an honest outcome per check:
+  `proved`, `counterexample`, `error` or `skipped`.
+
+## Limits
+
+- A pass covers only the supplied trace, model, bound and assumptions.
+  It is not a proof about all executions, and a fuzz campaign that finds
+  no crash is not a proof either.
+- A missing native tool reports `skipped`, never a proof. Refutal does
+  not download tools, models or dependencies.
+- Native checkers and repository adapters run code you point them at.
+  The disposable scratch directory is not an operating-system sandbox;
+  only opt in for trusted, reviewed inputs.
+- Inputs are bounded on purpose: file sizes, state counts, model counts
+  and time limits are capped, and each adapter section below states its
+  exact bounds.
+- Witness files can contain recorded state data. Share only fixtures you
+  are allowed to disclose.
+
+## Quick start
+
+From the repository root, with nothing installed:
 
 ```sh
 python -m refutal list
 python -m refutal run --output results.json --witness queue-witness.json
 python -m refutal report results.json
-python -m refutal serve results.json queue-witness.json
 python -m refutal explain results.json --check queue-counterexample
 python -m refutal replay queue-witness.json
+python -m refutal serve results.json queue-witness.json
 ```
 
-The sample runs only synthetic local traces. The queue exceeds capacity at
-step 2 in the second check. Its witness includes steps 0–2, the rules and the
-recorded failure. Replay evaluates it again without the original files.
-It does not rerun a target application.
+The sample runs only synthetic local traces. Expect one proved check
+(`queue-safe`) and one counterexample (`queue-counterexample`): the queue
+exceeds capacity at step 2 in the second check, so the run still exits 0
+unless you add `--strict`. Its witness includes steps 0-2, the rules and
+the recorded failure. Replay evaluates it again without the original
+files. It does not rerun a target application. The `serve` command is
+last because it keeps running until you stop it; the others finish on
+their own.
+
+![Terminal output from the queue example: one proved check, one
+counterexample at step 2, and a replay of the saved
+witness](docs/demo.png)
+
+The screenshot is the real output of `list`, `run` and `replay` on the
+queue example. Regenerate it with `python docs/render_demo.py` (needs
+Pillow; Refutal itself does not).
 
 ## Install
 
@@ -34,8 +113,14 @@ refutal --version
 That installs the `refutal` command. Without installing, run
 `python -m refutal` from the repository root instead. Run from the
 repository root for the demo files, and use
-`--config path/to/refutal.toml` to point at another suite. Release
-history is in [CHANGELOG.md](CHANGELOG.md).
+`--config path/to/refutal.toml` to point at another suite.
+
+Releases are published on GitHub, currently
+[v1.0.0](https://github.com/DanielMellen-University/Refutal/releases/tag/v1.0.0),
+with a wheel (`refutal-1.0.0-py3-none-any.whl`), a source archive and
+checksums attached; download the wheel and run
+`python -m pip install refutal-1.0.0-py3-none-any.whl` if you do not
+want a checkout. The release history is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Commands
 
@@ -46,9 +131,60 @@ history is in [CHANGELOG.md](CHANGELOG.md).
 | `check` | Run cases from a direct JSON manifest. |
 | `report` | Summarize saved JSON results by target. |
 | `explain` | Explain saved results or a witness, offline. |
-| `replay` | Reproduce a recorded witness without source files. |
+| `replay` | Reproduce a recorded witness; fuzz witnesses rebuild and rerun the reviewed harness. |
 | `serve` | Serve the local dashboard over saved results. |
 | `repo` | Plan or check an explicitly selected local project. |
+
+`refutal --version` prints the version, and every command accepts
+`--help`. `report`, `explain` and `serve` read saved evidence offline
+and never rerun a checker or a target. `replay` is offline for trace
+and captured checker witnesses, but a fuzz witness rebuilds and reruns
+its embedded reviewed harness and input; only replay fuzz witnesses
+you trust, because the disposable scratch directory is not an
+operating-system sandbox.
+
+## Examples
+
+Every example under [examples/](examples/README.md) is synthetic and
+local: the queue trace checks, plus one suite each for CBMC, Kani, TLC
+and fuzzing. List any suite without running it, for example
+`python -m refutal list --config examples/cbmc/refutal.toml`. The native
+checkers stay off until you pass their explicit opt-in flag.
+
+## Architecture
+
+```mermaid
+flowchart TD
+    CLI["refutal/cli.py<br/>commands: list, run, check, report,<br/>explain, replay, serve, repo"]
+    CFG["refutal/config.py<br/>refutal.toml suites (TOML and<br/>normalized config)"]
+    MAN["refutal/suite.py run_manifest<br/>refutal/manifest.py<br/>direct JSON manifests"]
+    TRACE["Trace checks<br/>refutal/invariants.py, runner.py"]
+    NATIVE["Opt-in native adapters<br/>cbmc_*, kani_*, tlc_*, fuzz_*"]
+    REPO["Repository adapters<br/>repo_*.py, pinned local checkouts"]
+    OUT["Results and witnesses<br/>report.py, evidence.py, witness.py"]
+    READ["Offline readers<br/>explain_*.py, dashboard_*.py"]
+    CLI --> CFG
+    CLI --> MAN
+    CFG --> TRACE
+    CFG --> NATIVE
+    MAN --> TRACE
+    CLI --> REPO
+    TRACE --> OUT
+    NATIVE --> OUT
+    REPO --> OUT
+    OUT --> READ
+```
+
+The package is plain Python with one module per concern and no runtime
+dependencies. `cli.py` parses commands and prints results; `config.py`
+loads and bounds the TOML suite and its normalized config
+representation. The direct JSON manifest route is separate: `check`
+goes through `suite.run_manifest`, which reads the manifest with
+`manifest.read_manifest`. Each native adapter is
+split the same way, for example `cbmc_source.py`, `cbmc_run.py`,
+`cbmc_verdict.py` and `cbmc_witness.py`, so pinning, running, judging
+and witness writing stay separate. Saved evidence is read back by the
+`explain_*` and `dashboard_*` modules, which never rerun a checker.
 
 ## Configuration and results
 
@@ -373,22 +509,6 @@ Use the **same Kani version and architecture** and its documented
 command. Refutal does not compile or execute the exported test. Without
 `--strict`, an ordinary counterexample remains nonblocking.
 
-## Findings overview
-
-Bounded target reports for Relic, Bedrock, Silicon, Ballot, and MONOLITH
-are collected in [findings/README.md](findings/README.md), with one row
-per target, the adapter and result for each run, and links to the
-per-target reports. Native checkers were not run in those five runs, so
-the overview claims no proof and no target bug.
-
-## Development
-
-```sh
-python -m unittest discover -s tests -v
-```
-
-License: [MIT](LICENSE). Release history: [CHANGELOG.md](CHANGELOG.md).
-
 ## Temporal models with TLC
 
 The `tla` adapter checks an explicitly chosen, independently reviewed finite
@@ -481,4 +601,29 @@ tool returns 2. A campaign that finds no crash reports `proved` with scope
 fuzzers report `skipped` with the missing tool. Builds and runs happen in a
 disposable directory with a private environment. This is not a sandbox, so
 opt in only for trusted harnesses.
+
+## Findings overview
+
+Bounded target reports for Relic, Bedrock, Silicon, Ballot, and MONOLITH
+are collected in [findings/README.md](findings/README.md), with one row
+per target, the adapter and result for each run, and links to the
+per-target reports. Native checkers were not run in those five runs, so
+the overview claims no proof and no target bug.
+
+## Development
+
+```sh
+python -m unittest discover -s tests -v
+python -m ruff check .
+```
+
+The test suite is the same one CI runs on Linux and Windows with Python
+3.11 and 3.12. Native fixture tests skip when their tool is not
+installed, so a green local run without CBMC, Kani or TLC means those
+paths were skipped, not verified. See [CONTRIBUTING.md](CONTRIBUTING.md)
+before sending changes.
+
+## License
+
+[MIT](LICENSE). Release history: [CHANGELOG.md](CHANGELOG.md).
 
