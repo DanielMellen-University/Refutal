@@ -333,7 +333,7 @@ the overview claims no proof and no target bug.
 python -m unittest discover -s tests -v
 ```
 
-See [BACKLOG.md](BACKLOG.md) for staged work. License: [MIT](LICENSE).
+License: [MIT](LICENSE).
 
 ## Temporal models with TLC
 
