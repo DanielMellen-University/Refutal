@@ -1,5 +1,9 @@
 # Refutal
 
+[![CI](https://github.com/DanielMellen-University/Refutal/actions/workflows/ci.yml/badge.svg)](https://github.com/DanielMellen-University/Refutal/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/github/v/release/DanielMellen-University/Refutal)](https://github.com/DanielMellen-University/Refutal/releases)
+
 Refutal runs named invariants against recorded states and reports the first
 counterexample in each trace. It needs Python 3.11+ and no runtime packages.
 It checks what the trace contains; a pass is **not** a proof about all
