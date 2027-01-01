@@ -26,3 +26,10 @@ model, bound and assumptions; it is not a proof about all executions.
   witnesses (`refutal serve`).
 - Warn-only advisory reports (`--warn-only`) with optional GitHub
   Actions annotations and step summary.
+- Local repository adapters for curated targets, gated on a reviewed
+  source pin, running fixed argument vectors in disposable scratch.
+- Bounded findings reports for Relic, Bedrock, Silicon, Ballot and
+  MONOLITH under `findings/`, with no proof or target bug claimed
+  where native checkers were not run.
+- Synthetic examples for the queue trace, CBMC, Kani, TLC and fuzz
+  adapters under `examples/`.
