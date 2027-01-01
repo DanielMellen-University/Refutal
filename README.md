@@ -484,14 +484,6 @@ per target, the adapter and result for each run, and links to the
 per-target reports. Native checkers were not run in those five runs, so
 the overview claims no proof and no target bug.
 
-## Development
-
-```sh
-python -m unittest discover -s tests -v
-```
-
-License: [MIT](LICENSE). Release history: [CHANGELOG.md](CHANGELOG.md).
-
 ## Temporal models with TLC
 
 The `tla` adapter checks an explicitly chosen, independently reviewed finite
@@ -584,4 +576,12 @@ tool returns 2. A campaign that finds no crash reports `proved` with scope
 fuzzers report `skipped` with the missing tool. Builds and runs happen in a
 disposable directory with a private environment. This is not a sandbox, so
 opt in only for trusted harnesses.
+
+## Development
+
+```sh
+python -m unittest discover -s tests -v
+```
+
+License: [MIT](LICENSE). Release history: [CHANGELOG.md](CHANGELOG.md).
 
