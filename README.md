@@ -78,9 +78,9 @@ From the repository root, with nothing installed:
 python -m refutal list
 python -m refutal run --output results.json --witness queue-witness.json
 python -m refutal report results.json
-python -m refutal serve results.json queue-witness.json
 python -m refutal explain results.json --check queue-counterexample
 python -m refutal replay queue-witness.json
+python -m refutal serve results.json queue-witness.json
 ```
 
 The sample runs only synthetic local traces. Expect one proved check
@@ -88,8 +88,9 @@ The sample runs only synthetic local traces. Expect one proved check
 exceeds capacity at step 2 in the second check, so the run still exits 0
 unless you add `--strict`. Its witness includes steps 0-2, the rules and
 the recorded failure. Replay evaluates it again without the original
-files. It does not rerun a target application. The `serve` command keeps
-running until you stop it; the others finish on their own.
+files. It does not rerun a target application. The `serve` command is
+last because it keeps running until you stop it; the others finish on
+their own.
 
 ![Terminal output from the queue example: one proved check, one
 counterexample at step 2, and a replay of the saved
