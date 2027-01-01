@@ -33,6 +33,22 @@ executions.
 - Writes versioned JSON results with an honest outcome per check:
   `proved`, `counterexample`, `error` or `skipped`.
 
+## Limits
+
+- A pass covers only the supplied trace, model, bound and assumptions.
+  It is not a proof about all executions, and a fuzz campaign that finds
+  no crash is not a proof either.
+- A missing native tool reports `skipped`, never a proof. Refutal does
+  not download tools, models or dependencies.
+- Native checkers and repository adapters run code you point them at.
+  The disposable scratch directory is not an operating-system sandbox;
+  only opt in for trusted, reviewed inputs.
+- Inputs are bounded on purpose: file sizes, state counts, model counts
+  and time limits are capped, and each adapter section below states its
+  exact bounds.
+- Witness files can contain recorded state data. Share only fixtures you
+  are allowed to disclose.
+
 ## Quick start
 
 From the repository root, with nothing installed:
