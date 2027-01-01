@@ -15,6 +15,12 @@ class ReadmeTests(unittest.TestCase):
     def test_readme_points_at_the_current_release(self):
         self.assertIn("releases/tag/v1.0.0", README)
 
+    def test_demo_screenshot_is_committed_and_shown(self):
+        demo = ROOT / "docs" / "demo.png"
+        self.assertTrue(demo.is_file())
+        self.assertEqual(demo.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
+        self.assertIn("](docs/demo.png)", README)
+
 
 if __name__ == "__main__":
     unittest.main()
