@@ -16,3 +16,7 @@ model, bound and assumptions; it is not a proof about all executions.
   with `present`, `equals`, `integer_range` and `nondecreasing` rules.
 - Versioned JSON results with `proved`, `counterexample`, `error` and
   `skipped` outcomes, plus saved witness files for the first failure.
+- Opt-in native checkers for pinned local models: CBMC for C
+  (`--allow-cbmc`), Kani for Rust (`--allow-kani`), TLC for TLA+
+  (`--allow-tlc`) and fuzzing for reviewed harnesses (`--allow-fuzz`).
+  Missing tools report `skipped`, never a proof.
