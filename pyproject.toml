@@ -4,8 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "refutal"
-version = "0.1.0"
+version = "1.0.0"
 description = "A local verification harness with replayable counterexamples"
+license = { text = "MIT" }
+keywords = ["verification", "counterexample", "model-checking", "replay"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Testing",
+]
 readme = "README.md"
 requires-python = ">=3.11"
 

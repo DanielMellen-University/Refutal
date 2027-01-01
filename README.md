@@ -21,9 +21,34 @@ step 2 in the second check. Its witness includes steps 0–2, the rules and the
 recorded failure. Replay evaluates it again without the original files.
 It does not rerun a target application.
 
-Install with `python -m pip install .` to use `refutal` instead of
-`python -m refutal`. Run from the repository root for the demo files.
-Use `--config path/to/refutal.toml` to point at another suite.
+## Install
+
+Refutal 1.0.0 needs Python 3.11 or later and no runtime packages.
+From a checkout of this repository:
+
+```sh
+python -m pip install .
+refutal --version
+```
+
+That installs the `refutal` command. Without installing, run
+`python -m refutal` from the repository root instead. Run from the
+repository root for the demo files, and use
+`--config path/to/refutal.toml` to point at another suite. Release
+history is in [CHANGELOG.md](CHANGELOG.md).
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `list` | List configured checks without running them. |
+| `run` | Run checks from a `refutal.toml` suite. |
+| `check` | Run cases from a direct JSON manifest. |
+| `report` | Summarize saved JSON results by target. |
+| `explain` | Explain saved results or a witness, offline. |
+| `replay` | Reproduce a recorded witness without source files. |
+| `serve` | Serve the local dashboard over saved results. |
+| `repo` | Plan or check an explicitly selected local project. |
 
 ## Configuration and results
 
@@ -95,6 +120,20 @@ and directory links, reads at most 8 MiB, explains at most 256 witness
 events, and limits output to 256 KiB. It describes what was recorded,
 not a proven root cause or a new verification result.
 
+## Outcomes and exit codes
+
+| Outcome | Meaning | Exit code |
+| --- | --- | --- |
+| `proved` | The supplied trace or bounded model satisfied the rules; with scope `fuzz_campaign` it means only that no crash was found, which is not a proof. | 0 |
+| `counterexample` | A recorded violation was found. | 0, or 1 with `--strict` |
+| `skipped` | The check did not run, for example a missing tool. | 0 |
+| `error` | Invalid input or an execution failure. | 2 |
+
+A `proved` outcome names its scope, such as `observed_trace`,
+`bounded_tlc_model` or `fuzz_campaign`. It never claims more than
+that scope covers; in particular, a fuzz campaign that finds no
+crash is not a proof.
+
 ## Optional advisory PR reports
 
 Use `refutal run --warn-only` for a non-gating report on already observed
@@ -107,7 +146,8 @@ unobserved states. Skipped checks were not verified.
 Configuration, invocation, authorization, and I/O errors still return
 nonzero, including an error result alongside a real counterexample.
 `--warn-only` is intentionally incompatible with `--strict` and the
-`--allow-cbmc`, `--allow-kani` and `--allow-tlc` native checker flags.
+`--allow-cbmc`, `--allow-kani`, `--allow-tlc` and `--allow-fuzz`
+native checker flags.
 The default and strict execution modes are unchanged. `--json` and
 `--output` keep the existing schema and actual outcomes.
 
@@ -143,6 +183,20 @@ separate trusted-data design and owner review. Protect changes to workflow
 files, keep action pins reviewed, and keep the summary path in the
 runner-owned directory. See [GitHub's secure-use reference](https://docs.github.com/en/actions/reference/security/secure-use).
 
+
+## Checkers at a glance
+
+| Adapter | Input | Opt-in | Missing tool |
+| --- | --- | --- | --- |
+| `trace` | Recorded JSON states | none | n/a |
+| `cbmc` | Pinned standalone C model | `--allow-cbmc` | `skipped` |
+| `kani` | Pinned standalone Rust model | `--allow-kani` | `skipped` |
+| `tla` | Pinned TLA+ model and config | `--allow-tlc` | `skipped` |
+| `fuzz` | Pinned reviewed harness | `--allow-fuzz` | `skipped` |
+
+Native checkers never run by default, never download tools, and a
+skip is never reported as a proof. Each adapter section below states
+its exact bounds and what a completed result does and does not cover.
 
 ## Trace and direct JSON manifest v1
 
@@ -333,7 +387,7 @@ the overview claims no proof and no target bug.
 python -m unittest discover -s tests -v
 ```
 
-License: [MIT](LICENSE).
+License: [MIT](LICENSE). Release history: [CHANGELOG.md](CHANGELOG.md).
 
 ## Temporal models with TLC
 

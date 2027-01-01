@@ -37,3 +37,9 @@ Rust fixture. Do not install Kani during CI. When the supported release is
 absent its test skips, but portable result parsing and disabled-by-default
 CLI checks still run. The generated-Rust fixture requires the CI runner's
 local Rust compiler and tests a trusted playback stub, not Kani itself.
+
+## Releases
+
+Follow [RELEASE.md](RELEASE.md). Version bumps touch both
+`pyproject.toml` and `refutal/__init__.py`, and every release gets a
+changelog section before the release-prep pull request opens.

@@ -7,6 +7,7 @@ from pathlib import Path
 import sys
 from typing import BinaryIO
 
+from . import __version__
 from .advisory import RunMode, completed_exit
 from .config import ConfiguredCheck, read_config
 from .dashboard_model import load_runs
@@ -26,6 +27,7 @@ from .witness import replay
 
 def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="refutal", description="Check invariants on observed traces.")
+    parser.add_argument("--version", action="version", version=f"refutal {__version__}")
     commands = parser.add_subparsers(dest="command", required=True)
     check = commands.add_parser("check", help="run cases from a local manifest")
     check.add_argument("manifest", type=Path)
