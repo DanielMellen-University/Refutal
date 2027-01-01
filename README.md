@@ -21,9 +21,21 @@ step 2 in the second check. Its witness includes steps 0–2, the rules and the
 recorded failure. Replay evaluates it again without the original files.
 It does not rerun a target application.
 
-Install with `python -m pip install .` to use `refutal` instead of
-`python -m refutal`. Run from the repository root for the demo files.
-Use `--config path/to/refutal.toml` to point at another suite.
+## Install
+
+Refutal 1.0.0 needs Python 3.11 or later and no runtime packages.
+From a checkout of this repository:
+
+```sh
+python -m pip install .
+refutal --version
+```
+
+That installs the `refutal` command. Without installing, run
+`python -m refutal` from the repository root instead. Run from the
+repository root for the demo files, and use
+`--config path/to/refutal.toml` to point at another suite. Release
+history is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Configuration and results
 
