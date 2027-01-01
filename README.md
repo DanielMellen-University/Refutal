@@ -107,6 +107,14 @@ history is in [CHANGELOG.md](CHANGELOG.md).
 | `serve` | Serve the local dashboard over saved results. |
 | `repo` | Plan or check an explicitly selected local project. |
 
+## Examples
+
+Every example under [examples/](examples/README.md) is synthetic and
+local: the queue trace checks, plus one suite each for CBMC, Kani, TLC
+and fuzzing. List any suite without running it, for example
+`python -m refutal list --config examples/cbmc/refutal.toml`. The native
+checkers stay off until you pass their explicit opt-in flag.
+
 ## Architecture
 
 ```mermaid
