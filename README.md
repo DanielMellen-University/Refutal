@@ -120,6 +120,18 @@ and directory links, reads at most 8 MiB, explains at most 256 witness
 events, and limits output to 256 KiB. It describes what was recorded,
 not a proven root cause or a new verification result.
 
+## Outcomes and exit codes
+
+| Outcome | Meaning | Exit code |
+| --- | --- | --- |
+| `proved` | The supplied trace or bounded model satisfied the rules. | 0 |
+| `counterexample` | A recorded violation was found. | 0, or 1 with `--strict` |
+| `skipped` | The check did not run, for example a missing tool. | 0 |
+| `error` | Invalid input or an execution failure. | 2 |
+
+A `proved` outcome names its scope, such as `observed_trace` or
+`bounded_tlc_model`. It never claims more than that scope covers.
+
 ## Optional advisory PR reports
 
 Use `refutal run --warn-only` for a non-gating report on already observed
