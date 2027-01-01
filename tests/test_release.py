@@ -42,6 +42,18 @@ class ReleaseTests(unittest.TestCase):
                 for check in checks:
                     self.assertIn(f"'{check}'", result.stdout)
 
+    def test_readme_covers_the_release_topics(self):
+        readme = (ROOT / "README.md").read_text(encoding="utf-8").lower()
+        for topic in ("install", "configuration", "cbmc", "kani", "tlc",
+                      "fuzz", "warn-only", "report", "dashboard",
+                      "replay", "changelog"):
+            with self.subTest(topic=topic):
+                self.assertIn(topic, readme)
+
+    def test_changelog_has_a_section_for_this_version(self):
+        changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+        self.assertIn(f"## [{refutal.__version__}]", changelog)
+
 
 if __name__ == "__main__":
     unittest.main()
