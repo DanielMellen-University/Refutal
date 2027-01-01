@@ -384,7 +384,7 @@ the overview claims no proof and no target bug.
 python -m unittest discover -s tests -v
 ```
 
-License: [MIT](LICENSE).
+License: [MIT](LICENSE). Release history: [CHANGELOG.md](CHANGELOG.md).
 
 ## Temporal models with TLC
 
