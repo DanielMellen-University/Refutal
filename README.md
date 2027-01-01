@@ -155,15 +155,18 @@ checkers stay off until you pass their explicit opt-in flag.
 ```mermaid
 flowchart TD
     CLI["refutal/cli.py<br/>commands: list, run, check, report,<br/>explain, replay, serve, repo"]
-    CFG["refutal/config.py<br/>refutal.toml suites and<br/>JSON manifests"]
+    CFG["refutal/config.py<br/>refutal.toml suites (TOML and<br/>normalized config)"]
+    MAN["refutal/suite.py run_manifest<br/>refutal/manifest.py<br/>direct JSON manifests"]
     TRACE["Trace checks<br/>refutal/invariants.py, runner.py"]
     NATIVE["Opt-in native adapters<br/>cbmc_*, kani_*, tlc_*, fuzz_*"]
     REPO["Repository adapters<br/>repo_*.py, pinned local checkouts"]
     OUT["Results and witnesses<br/>report.py, evidence.py, witness.py"]
     READ["Offline readers<br/>explain_*.py, dashboard_*.py"]
     CLI --> CFG
+    CLI --> MAN
     CFG --> TRACE
     CFG --> NATIVE
+    MAN --> TRACE
     CLI --> REPO
     TRACE --> OUT
     NATIVE --> OUT
@@ -173,7 +176,10 @@ flowchart TD
 
 The package is plain Python with one module per concern and no runtime
 dependencies. `cli.py` parses commands and prints results; `config.py`
-loads and bounds the suite and manifest inputs. Each native adapter is
+loads and bounds the TOML suite and its normalized config
+representation. The direct JSON manifest route is separate: `check`
+goes through `suite.run_manifest`, which reads the manifest with
+`manifest.read_manifest`. Each native adapter is
 split the same way, for example `cbmc_source.py`, `cbmc_run.py`,
 `cbmc_verdict.py` and `cbmc_witness.py`, so pinning, running, judging
 and witness writing stay separate. Saved evidence is read back by the
