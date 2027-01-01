@@ -111,9 +111,10 @@ repository root for the demo files, and use
 
 Releases are published on GitHub, currently
 [v1.0.0](https://github.com/DanielMellen-University/Refutal/releases/tag/v1.0.0),
-and the release history is in [CHANGELOG.md](CHANGELOG.md). There is no
-separate package index install to keep in sync; a checkout of the
-release tag is the install.
+with a wheel (`refutal-1.0.0-py3-none-any.whl`), a source archive and
+checksums attached; download the wheel and run
+`python -m pip install refutal-1.0.0-py3-none-any.whl` if you do not
+want a checkout. The release history is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Commands
 
