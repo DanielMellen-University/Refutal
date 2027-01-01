@@ -17,6 +17,22 @@ Refutal needs Python 3.11 or later and no runtime packages. It checks
 what the trace or model contains; a pass is **not** a proof about all
 executions.
 
+## Contents
+
+- [What it does](#what-it-does)
+- [Limits](#limits)
+- [Quick start](#quick-start)
+- [Install](#install)
+- [Commands](#commands)
+- [Examples](#examples)
+- [Architecture](#architecture)
+- [Configuration and results](#configuration-and-results)
+- [Outcomes and exit codes](#outcomes-and-exit-codes)
+- [Checkers at a glance](#checkers-at-a-glance)
+- [Findings overview](#findings-overview)
+- [Development](#development)
+- [License](#license)
+
 ## What it does
 
 - Checks recorded JSON traces against named rules: a field is present,
