@@ -9,3 +9,10 @@ First stable release. Refutal checks named invariants against recorded
 states and pinned local models, and reports the first counterexample
 with a replayable witness. A pass covers only the supplied trace,
 model, bound and assumptions; it is not a proof about all executions.
+
+### Added
+
+- Trace checks from `refutal.toml` suites and direct JSON manifests,
+  with `present`, `equals`, `integer_range` and `nondecreasing` rules.
+- Versioned JSON results with `proved`, `counterexample`, `error` and
+  `skipped` outcomes, plus saved witness files for the first failure.
