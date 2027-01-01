@@ -37,6 +37,19 @@ repository root for the demo files, and use
 `--config path/to/refutal.toml` to point at another suite. Release
 history is in [CHANGELOG.md](CHANGELOG.md).
 
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `list` | List configured checks without running them. |
+| `run` | Run checks from a `refutal.toml` suite. |
+| `check` | Run cases from a direct JSON manifest. |
+| `report` | Summarize saved JSON results by target. |
+| `explain` | Explain saved results or a witness, offline. |
+| `replay` | Reproduce a recorded witness without source files. |
+| `serve` | Serve the local dashboard over saved results. |
+| `repo` | Plan or check an explicitly selected local project. |
+
 ## Configuration and results
 
 A `refutal.toml` has `version = 1`, one or more `[[targets]]` tables with
